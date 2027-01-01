@@ -4,27 +4,26 @@
     "slug": "kasirpuintar",
     "version": "1.0.0",
     "orientation": "default",
-    "icon": "./assets/images/logowarung.png",
+    "icon": "./assets/images/icon.png",
     "scheme": "kasirpuintar",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/images/logowarung.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/logowarung.png",
-        "backgroundColor": "#ffffff"
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#FFDA00"
       },
-      "blockedPermissions": ["android.permission.BLUETOOTH_SCAN", "android.permission.ACCESS_FINE_LOCATION"],
+      "blockedPermissions": [
+        "android.permission.BLUETOOTH_SCAN",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ],
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.kasirpuintar"
+      "package": "com.anonymous.kasirpuintar",
+      "icon": "./assets/images/icon.png"
     },
     "web": {
       "bundler": "metro",
@@ -32,7 +31,16 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 144,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFDA00"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
