@@ -1,3 +1,5 @@
+import { useCart } from "@/hooks/useCart";
+import { Button as ActionButton } from "@/components/ui/Button";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
@@ -37,7 +39,7 @@ export default function EmployeeDashboard() {
   const router = useRouter();
   const { goTo } = useEmployeeTab();
   const { user, signOut } = useAuth();
-  const { shift, formattedTime, elapsed } = useShift(user?.id || "");
+  const { shift, formattedTime, elapsed } = useShift();
   const { enabled: payrollEnabled } = usePayrollSettings();
   const [isClocking, setIsClocking] = useState(false);
   const [todayTxns, setTodayTxns] = useState<any[]>([]);
@@ -132,9 +134,19 @@ export default function EmployeeDashboard() {
     );
   };
 
-  const handleLogout = async () => {
+  const { count, clearCart } = useCart();
+  const logout = async () => {
+    clearCart();
     await signOut();
     router.replace("/(auth)/login");
+  };
+
+  const handleLogout = () => {
+    if (!count) return void logout();
+    Alert.alert("Keluar dari akun?", "Pesanan di keranjang akan dihapus. Shift tetap berjalan.", [
+      { text: "Batal", style: "cancel" },
+      { text: "Keluar", style: "destructive", onPress: logout },
+    ]);
   };
 
   return (
@@ -156,9 +168,7 @@ export default function EmployeeDashboard() {
               {shift ? "Shift Aktif" : "Belum Shift"}
             </Badge>
           </View>
-          <Pressable onPress={handleLogout}>
-            <LogOut size={22} color="#EF4444" strokeWidth={2.5} />
-          </Pressable>
+          <ActionButton variant="ghostDanger" onPress={handleLogout} icon={<LogOut size={20} color={"#EF4444"} />} textClassName="text-kumo-danger">Keluar</ActionButton>
         </View>
 
         {/* Live Clock Display */}

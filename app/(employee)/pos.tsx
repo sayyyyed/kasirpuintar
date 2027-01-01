@@ -54,7 +54,7 @@ export default function POSScreen() {
   const cardWidth = (screenW - 8 - numColumns * 12) / numColumns;
 
   const { user } = useAuth();
-  const { shift } = useShift(user?.id || "");
+  const { shift } = useShift();
   const products = useProducts();
   const categories = useCategories();
   const {

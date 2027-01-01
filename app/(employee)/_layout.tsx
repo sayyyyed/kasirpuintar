@@ -1,3 +1,5 @@
+import { CartProvider } from "@/hooks/useCart";
+import { ShiftProvider } from "@/hooks/useShift";
 import { Redirect } from "expo-router";
 import { useAuth } from "@/hooks/useAuth";
 import React, { useRef, useState } from "react";
@@ -28,7 +30,7 @@ export default function EmployeeLayout() {
   const { user, isLoading } = useAuth();
   if (isLoading) return null;
   if (user?.role !== "cashier") return <Redirect href="/" />;
-  return <Pages key={user.id} />;
+  return <ShiftProvider key={user.id}><CartProvider userId={user.id}><Pages /></CartProvider></ShiftProvider>;
 }
 
 function Pages() {

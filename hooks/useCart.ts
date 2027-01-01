@@ -1,7 +1,8 @@
+import { createContext, createElement, useContext, type ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const CART_KEY = "cart_items_v1";
+
 
 export type CartItem = {
   productId: string;
@@ -11,18 +12,15 @@ export type CartItem = {
   qty: number;
 };
 
-export function useCart() {
+function useCartState(userId: string) {
+  const CART_KEY = "cart_items_v2:" + userId;
+  const [ready, setReady] = useState(false);
   const [items, setItems] = useState<CartItem[]>([]);
 
   useEffect(() => {
     AsyncStorage.getItem(CART_KEY).then((saved) => {
       if (saved) setItems(JSON.parse(saved));
-    });
-  }, []);
-
-  const persist = useCallback((next: CartItem[]) => {
-    setItems(next);
-    AsyncStorage.setItem(CART_KEY, JSON.stringify(next));
+    }).catch(() => {}).finally(() => setReady(true));
   }, []);
 
   const addItem = useCallback(
@@ -86,5 +84,18 @@ export function useCart() {
     [items]
   );
 
-  return { items, addItem, updateQty, removeItem, clearCart, total, count };
+  return { ready, items, addItem, updateQty, removeItem, clearCart, total, count };
+}
+
+const CartContext = createContext<ReturnType<typeof useCartState> | null>(null);
+
+export function CartProvider({ userId, children }: { userId: string; children: ReactNode }) {
+  const cart = useCartState(userId);
+  return cart.ready ? createElement(CartContext.Provider, { value: cart }, children) : null;
+}
+
+export function useCart() {
+  const cart = useContext(CartContext);
+  if (!cart) throw new Error("CartProvider diperlukan");
+  return cart;
 }

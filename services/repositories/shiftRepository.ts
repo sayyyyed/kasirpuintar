@@ -28,6 +28,7 @@ export async function clockIn(input: ShiftInput) {
   };
 
   await database.write(async () => {
+    if (await getOpenShift(input.userId)) throw new Error("Shift sudah aktif.");
     await database.get("shifts").create((s: any) => {
       s._raw.id = id;
       Object.assign(s._raw, payload);
@@ -128,7 +129,8 @@ export async function getOpenShift(userId: string) {
     .get("shifts")
     .query(
       Q.where("user_id", Q.eq(userId)),
-      Q.where("status", Q.eq("open"))
+      Q.where("status", Q.eq("open")),
+      Q.or(Q.where("deleted_at", null), Q.where("deleted_at", 0))
     )
     .fetch();
   return shifts[0] || null;

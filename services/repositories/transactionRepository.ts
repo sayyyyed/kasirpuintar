@@ -1,3 +1,4 @@
+import type { Shift } from "@/db/models";
 import { database } from "@/db";
 import * as Crypto from "expo-crypto";
 import { enqueueMutation } from "./helpers";
@@ -60,6 +61,10 @@ export async function createTransaction(input: TransactionInput) {
   }[] = [];
 
   await database.write(async () => {
+    const shift = await database.get<Shift>("shifts").find(input.shiftId);
+    if (shift.userId !== input.userId || shift.status !== "open" || shift.clockOutAt || shift.deletedAt?.getTime()) {
+      throw new Error("Shift sudah berakhir. Periksa dashboard sebelum melanjutkan.");
+    }
     await database.get("transactions").create((t: any) => {
       t._raw.id = id;
       Object.assign(t._raw, transactionPayload);

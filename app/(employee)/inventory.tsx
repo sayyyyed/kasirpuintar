@@ -40,7 +40,7 @@ type EntryType = "income" | "expense";
 
 export default function InventoryScreen() {
   const { user } = useAuth();
-  const { shift } = useShift(user?.id || "");
+  const { shift } = useShift();
   const products = useProducts();
   const categories = useCategories();
 
