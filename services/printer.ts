@@ -14,6 +14,7 @@ export type PrinterSettings = {
   showPayment: boolean;
   footerText: string;
   showCashierName: boolean;
+  autoCut?: boolean;
   printerName?: string;
   printerConnected?: boolean;
 };
