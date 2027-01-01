@@ -1,3 +1,4 @@
+import ProductAvatar from "@/components/ui/ProductAvatar";
 import React, { useEffect, useState, useMemo } from "react";
 import {
   View,
@@ -35,7 +36,6 @@ const fmt = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
 
 type ProductForm = {
   name: string;
-  sku: string;
   price: string;
   cogs: string;
   stock: string;
@@ -44,7 +44,6 @@ type ProductForm = {
 
 const emptyForm: ProductForm = {
   name: "",
-  sku: "",
   price: "",
   cogs: "",
   stock: "",
@@ -105,7 +104,6 @@ export default function ProductsScreen() {
     setEditingId(item.id);
     setForm({
       name: item.name || "",
-      sku: item.sku || "",
       price: String(item.price || 0),
       cogs: String(item.cogs || 0),
       stock: "",
@@ -126,7 +124,6 @@ export default function ProductsScreen() {
     setIsSaving(true);
     try {
       const input = {
-        sku: form.sku.trim() || form.name.trim().slice(0, 3).toUpperCase(),
         name: form.name.trim(),
         price: sanitizeCurrency(form.price),
         cogs: sanitizeCurrency(form.cogs),
@@ -282,11 +279,7 @@ export default function ProductsScreen() {
             return (
               <View className="flex-row items-center py-4 border-b border-kumo-line">
                 <Pressable className="flex-row flex-1 items-center" onPress={() => openEdit(item)}>
-                  <View
-                    className="w-14 h-14 rounded-lg items-center justify-center bg-kumo-fill"
-                  >
-                    <Text className="text-xl">📦</Text>
-                  </View>
+                  <ProductAvatar compact name={item.name} uri={item.image_url} />
 
                   <View className="ml-4 flex-1">
                     <Text className="text-base font-sans-semibold text-kumo-default">
@@ -295,7 +288,7 @@ export default function ProductsScreen() {
                     <Text className="text-xs font-sans text-kumo-subtle mt-0.5">
                       SKU: {item.sku || "-"}
                     </Text>
-                    <View className="flex-row items-center mt-1 gap-3">
+                    <View className="flex-row flex-wrap items-center mt-1 gap-2">
                       <Text className="text-xs font-sans-medium text-kumo-brand">
                         {fmt(item.price || 0)}
                       </Text>
@@ -336,12 +329,6 @@ export default function ProductsScreen() {
               value={form.name}
               onChangeText={(v) => setForm({ ...form, name: v })}
               placeholder="Nasi Goreng"
-            />
-            <Field
-              label="SKU"
-              value={form.sku}
-              onChangeText={(v) => setForm({ ...form, sku: v })}
-              placeholder="NSGR-001"
             />
             <Field
               label="Harga Jual"

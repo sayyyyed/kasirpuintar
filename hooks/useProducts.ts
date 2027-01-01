@@ -35,9 +35,9 @@ export function useProducts(categoryId?: string, searchQuery?: string) {
 
     const query = database.get("products").query(...conditions);
 
-    const sub = query.observe().subscribe((records: any) => {
+    const sub = query.observeWithColumns(["name","category_id","price","cogs","image_url","stock"]).subscribe((records: any) => {
       setProducts(
-        records.filter((r: any) => r.active && !r.deleted_at)
+        records.map((r: any) => ({ id: r.id, sku: r.sku, name: r.name, category_id: r.categoryId, price: r.price, cogs: r.cogs, stock: r.stock, image_url: r.imageUrl, active: r.active }))
       );
     });
 

@@ -1,3 +1,4 @@
+import ProductAvatar from "@/components/ui/ProductAvatar";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   View,
@@ -50,7 +51,7 @@ type PayMethod = "cash" | "qris" | "transfer";
 
 export default function POSScreen() {
   const { width: screenW } = useWindowDimensions();
-  const numColumns = screenW < 500 ? 3 : screenW < 700 ? 4 : screenW < 900 ? 5 : 6;
+  const numColumns = Math.max(2, Math.min(6, Math.floor(screenW / 158)));
   const cardWidth = (screenW - 8 - numColumns * 12) / numColumns;
 
   const { user } = useAuth();
@@ -109,12 +110,10 @@ export default function POSScreen() {
         style={{ width: cardWidth }}
         onPress={() => addItem(item)}
       >
-        <View className="w-full aspect-square rounded-md bg-kumo-fill items-center justify-center mb-2">
-          <Package size={28} color={Colors.gray[400]} strokeWidth={2} />
-        </View>
+        <ProductAvatar name={item.name} uri={item.image_url} />
         <Text
-          className="text-sm font-sans-semibold text-kumo-default"
-          numberOfLines={1}
+          className="text-lg font-sans-semibold text-kumo-default"
+          numberOfLines={2}
         >
           {item.name}
         </Text>
@@ -255,13 +254,13 @@ export default function POSScreen() {
               contentContainerStyle={{ gap: 8, paddingRight: 8 }}
             >
               <Pressable
-                className={`px-4 py-2 rounded-md ${
+                className={`px-4 h-12 justify-center rounded-md ${
                   activeCat === "Semua" ? "bg-kumo-brand" : "bg-kumo-fill"
                 }`}
                 onPress={() => setActiveCat("Semua")}
               >
                 <Text
-                  className={`text-sm font-sans-semibold ${
+                  className={`text-base font-sans-semibold ${
                     activeCat === "Semua" ? "text-kumo-inverse" : "text-kumo-subtle"
                   }`}
                 >
@@ -271,13 +270,13 @@ export default function POSScreen() {
               {categories.map((cat: any) => (
                 <Pressable
                   key={cat.id}
-                  className={`px-4 py-2 rounded-md ${
+                  className={`px-4 h-12 justify-center rounded-md ${
                     activeCat === cat.id ? "bg-kumo-brand" : "bg-kumo-fill"
                   }`}
                   onPress={() => setActiveCat(cat.id)}
                 >
                   <Text
-                    className={`text-sm font-sans-semibold ${
+                    className={`text-base font-sans-semibold ${
                       activeCat === cat.id ? "text-kumo-inverse" : "text-kumo-subtle"
                     }`}
                   >
@@ -300,6 +299,7 @@ export default function POSScreen() {
             </View>
           ) : (
             <FlashList
+              key={numColumns}
               data={filtered}
               numColumns={numColumns}
               renderItem={renderProduct}

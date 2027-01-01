@@ -5,7 +5,6 @@ import { enqueueMutation } from "./helpers";
 import { sanitizeCurrency } from "@/utils/currency";
 
 export type ProductInput = {
-  sku: string;
   barcode?: string;
   name: string;
   categoryId: string;
@@ -20,7 +19,7 @@ export async function createProduct(input: ProductInput) {
 
   const payload: Record<string, unknown> = {
     id,
-    sku: input.sku,
+    sku: "PRD-" + id.replace(/-/g, "").slice(0, 8).toUpperCase(),
     barcode: input.barcode ?? null,
     name: input.name,
     category_id: input.categoryId,
@@ -35,6 +34,9 @@ export async function createProduct(input: ProductInput) {
   };
 
   await database.write(async () => {
+    while (await database.get("products").query(Q.where("sku", String(payload.sku))).fetchCount()) {
+      payload.sku = "PRD-" + Crypto.randomUUID().slice(0, 8).toUpperCase();
+    }
     await database.get("products").create((p: any) => {
       p._raw.id = id;
       Object.assign(p._raw, payload);
@@ -53,7 +55,6 @@ export async function updateProduct(
   const now = Date.now();
 
   const updates: Record<string, unknown> = { updated_at: now };
-  if (input.sku !== undefined) updates.sku = input.sku;
   if (input.barcode !== undefined) updates.barcode = input.barcode;
   if (input.name !== undefined) updates.name = input.name;
   if (input.categoryId !== undefined) updates.category_id = input.categoryId;
