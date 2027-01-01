@@ -21,6 +21,7 @@
         "foregroundImage": "./assets/images/logowarung.png",
         "backgroundColor": "#ffffff"
       },
+      "blockedPermissions": ["android.permission.BLUETOOTH_SCAN", "android.permission.ACCESS_FINE_LOCATION"],
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.anonymous.kasirpuintar"
