@@ -1,3 +1,5 @@
+import ActiveShifts from "@/components/admin/ActiveShifts";
+import { syncAll } from "@/services/sync";
 import React, { useEffect, useState, useCallback } from "react";
 import {
   View,
@@ -90,7 +92,7 @@ export default function AnalyticsScreen() {
     const revenue = (txns as any[]).reduce((s: number, t: any) => s + (t.total || 0), 0);
     setTodayRevenue(revenue);
     setTodayTxns((txns as any[]).length);
-    setActiveShifts((shifts as any[]).length);
+
     setLowStock((products as any[]).filter((p: any) => (p.stock || 0) <= 10).length);
 
     const weekData: { day: string; total: number }[] = [];
@@ -126,6 +128,7 @@ export default function AnalyticsScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true);
+    await syncAll().catch(() => {});
     await loadData();
     setRefreshing(false);
   };
@@ -224,6 +227,8 @@ export default function AnalyticsScreen() {
             </Text>
           </View>
         </View>
+
+        <ActiveShifts onCount={setActiveShifts} />
 
         {/* Weekly Sales Chart */}
         <View className="px-6 mt-8">
