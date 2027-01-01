@@ -6,6 +6,7 @@ import { database } from "@/db";
 const WATERMARK_KEY = "sync_last_pulled_at";
 
 export function useSyncStatus() {
+  const [offline, setOffline] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
   const [lastSync, setLastSync] = useState<string | null>(null);
   const [outboxPending, setOutboxPending] = useState(0);
@@ -18,6 +19,10 @@ export function useSyncStatus() {
     AsyncStorage.getItem(WATERMARK_KEY).then((val) => setLastSync(val));
 
     const interval = setInterval(() => {
+      AsyncStorage.multiGet([WATERMARK_KEY, "sync_offline_mode"]).then(([last, mode]) => {
+        setLastSync(last[1]);
+        setOffline(mode[1] === "true");
+      });
       database
         .get("sync_outbox")
         .query()
@@ -41,5 +46,5 @@ export function useSyncStatus() {
     ? new Date(lastSync).toLocaleString("id-ID")
     : "Belum pernah";
 
-  return { isOnline, lastSyncFormatted, outboxPending };
+  return { isOnline: isOnline && !offline, lastSyncFormatted, outboxPending };
 }

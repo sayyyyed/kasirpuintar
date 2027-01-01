@@ -1,3 +1,5 @@
+import { supabase } from "../supabase";
+import { getSyncSettings, syncAllDetailed } from "../sync";
 import { database } from "@/db";
 import { Q } from "@nozbe/watermelondb";
 import * as Crypto from "expo-crypto";
@@ -144,4 +146,25 @@ export async function getShiftsByUser(userId: string) {
     .get("shifts")
     .query(Q.where("user_id", Q.eq(userId)))
     .fetch();
+}
+
+export async function endEmployeeShift(id: string, reason: string) {
+  if ((await getSyncSettings()).offlineMode) throw new Error("Nonaktifkan mode offline untuk mengakhiri shift staf.");
+  await syncAllDetailed();
+  const { data, error } = await supabase.rpc("end_employee_shift", { shift_id: id, reason }).single();
+  if (error || !data) {
+    throw new Error("Periksa koneksi, akses owner dan status shift. Muat ulang sebelum mencoba lagi.");
+  }
+  const row = data as { clock_out_at: string; updated_at: string; closed_by: string };
+  await database.write(async () => {
+    const local = await database.get("shifts").find(id);
+    await local.update((shift: any) => {
+      shift.status = "closed";
+      shift.clockOutAt = new Date(row.clock_out_at);
+      shift.updatedAt = new Date(row.updated_at);
+      shift.closedBy = row.closed_by;
+      shift.closeSource = "owner";
+      shift.closeReason = reason;
+    });
+  });
 }

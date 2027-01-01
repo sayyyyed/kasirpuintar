@@ -99,9 +99,16 @@ function convertDatesToISO(rec: Record<string, unknown>): Record<string, unknown
   return out;
 }
 
-const MAX_ATTEMPTS = 10;
+// Manual login, connectivity changes and the outbox timer can overlap.
+function singleFlight<T>(work: () => Promise<T>) {
+  let current: Promise<T> | undefined;
+  return () => current ??= work().finally(() => { current = undefined; });
+}
 
-export async function pushChanges() {
+export const pushChanges = singleFlight(pushBatch);
+export const pullChanges = singleFlight(pullBatch);
+
+async function pushBatch() {
   await loadSyncSettings();
   if (offlineMode) return 0;
 
@@ -117,14 +124,6 @@ export async function pushChanges() {
   for (const row of outboxItems) {
     const item = row as any;
     const attempts = (item.attempts ?? 0) + 1;
-
-    if (attempts > MAX_ATTEMPTS) {
-      console.warn(`[sync] drop stale ${item.tableName}/${item.recordId} setelah ${MAX_ATTEMPTS}x gagal`);
-      await database.write(async () => {
-        await item.destroyPermanently();
-      });
-      continue;
-    }
 
     try {
       const raw = JSON.parse(item.payload as string) as Record<string, unknown>;
@@ -160,7 +159,7 @@ export async function pushChanges() {
   return failed;
 }
 
-export async function pullChanges() {
+async function pullBatch() {
   await loadSyncSettings();
   if (offlineMode) return 0;
 
@@ -175,62 +174,71 @@ export async function pullChanges() {
       new Date(0).toISOString();
     let newest = lastPulled;
 
-    const { data, error } = await supabase
-      .from(tableName)
-      .select("*")
-      .gt("updated_at", lastPulled)
-      .order("updated_at", { ascending: true })
-      .limit(500);
+    let offset = 0;
+    const before = failed;
+    for (;;) {
+      const { data, error } = await supabase
+        .from(tableName)
+        .select("*")
+        .gt("updated_at", lastPulled)
+        .order("updated_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(offset, offset + 499);
 
-    if (error) {
-      failed += 1;
-      console.warn(`[sync] pull ${tableName} gagal:`, error.message);
-      continue;
-    }
-    if (!data?.length) continue;
+      if (error) {
+        failed += 1;
+        console.warn(`[sync] pull ${tableName} gagal:`, error.message);
+        break;
+      }
+      if (!data?.length) break;
 
-    const collection = database.get(tableName);
+      const collection = database.get(tableName);
 
-    await database.write(async () => {
-      for (const rawRow of data) {
-        const row = rawRow as Record<string, unknown>;
-        const records = await collection
-          .query(Q.where("id", Q.eq(row.id as string)))
-          .fetch();
-        const local = records[0];
+      await database.write(async () => {
+        for (const rawRow of data) {
+          const row = rawRow as Record<string, unknown>;
+          const records = await collection
+            .query(Q.where("id", Q.eq(row.id as string)))
+            .fetch();
+          const local = records[0];
 
-        if (toEpoch(row.deleted_at) !== null && local) {
-          await local.destroyPermanently();
-          continue;
-        }
+          newest = row.updated_at as string;
+          if (toEpoch(row.deleted_at) !== null) {
+            if (local) await local.destroyPermanently();
+            continue;
+          }
 
-        if (!local) {
-          await collection.create((r: any) => {
-            r._raw.id = row.id;
-            applyRowData(r._raw, row);
-          });
-        } else {
-          const serverTs = new Date(row.updated_at as string).getTime();
-          const localTs = (local as any).updatedAt?.getTime?.() ?? 0;
-          if (serverTs > localTs) {
-            await local.update((r: any) => {
+          if (!local) {
+            await collection.create((r: any) => {
+              r._raw.id = row.id;
               applyRowData(r._raw, row);
             });
+          } else {
+            const serverTs = new Date(row.updated_at as string).getTime();
+            const localTs = (local as any).updatedAt?.getTime?.() ?? 0;
+            const isShift = tableName === "shifts";
+            const closed = isShift && (local as any).status === "closed";
+            if (closed && row.status === "open") continue;
+            const remoteClose = isShift && row.status === "closed" &&
+              (!closed || row.close_source === "owner");
+            if (remoteClose || serverTs > localTs) {
+              await local.update((r: any) => {
+                applyRowData(r._raw, row);
+              });
+            }
           }
-        }
 
-        if ((row.updated_at as string) > newest) {
-          newest = row.updated_at as string;
         }
-      }
-    });
-
-    await AsyncStorage.setItem(tableWatermarkKey, newest);
+      });
+      if (data.length < 500) break;
+      offset += data.length;
+    }
+    if (failed === before) await AsyncStorage.setItem(tableWatermarkKey, newest);
   }
 
   // Keep the legacy key for compatibility with older app versions. New syncs
   // use the per-table keys above.
-  await AsyncStorage.setItem(WATERMARK_KEY, new Date().toISOString());
+  if (!failed) await AsyncStorage.setItem(WATERMARK_KEY, new Date().toISOString());
   return failed;
 }
 
