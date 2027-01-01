@@ -35,7 +35,6 @@ export function formatReceipt(r: ReceiptInput, settings: PrinterSettings) {
 
   if (settings.showStoreName) center(r.storeName || "KasirPuintar", true);
   if (settings.showDate) center(date.toLocaleString("id-ID"));
-  if (r.transactionId) center("ID: " + r.transactionId);
   if (settings.showCashierName && r.employeeName) center("Kasir: " + r.employeeName);
   rule();
   for (const item of r.items) {

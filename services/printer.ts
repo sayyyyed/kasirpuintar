@@ -92,7 +92,6 @@ export async function printReceipt(receipt: ReceiptInput) {
 
 export async function testPrint() {
   await printReceipt({
-    transactionId: "TEST",
     createdAt: Date.now(),
     items: [{ name: "Test Printer", qty: 1, price: 1000 }],
     total: 1000,

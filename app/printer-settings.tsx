@@ -26,7 +26,6 @@ import {
 
 const SAMPLE_RECEIPT = {
   employeeName: "Kasir Demo",
-  transactionId: "TRX-123456",
   createdAt: Date.now(),
   items: [
     { name: "Contoh Produk", qty: 2, price: 10000 },
