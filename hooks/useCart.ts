@@ -2,8 +2,6 @@ import { createContext, createElement, useContext, type ReactNode } from "react"
 import { useCallback, useEffect, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-
-
 export type CartItem = {
   productId: string;
   name: string;
@@ -18,10 +16,20 @@ function useCartState(userId: string) {
   const [items, setItems] = useState<CartItem[]>([]);
 
   useEffect(() => {
-    AsyncStorage.getItem(CART_KEY).then((saved) => {
-      if (saved) setItems(JSON.parse(saved));
-    }).catch(() => {}).finally(() => setReady(true));
-  }, []);
+    let active = true;
+    AsyncStorage.getItem(CART_KEY).then(saved => {
+      if (active && saved) setItems(JSON.parse(saved));
+    }).catch(() => {}).finally(() => { if (active) setReady(true); });
+    return () => { active = false; };
+  }, [CART_KEY]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const job = items.length
+      ? AsyncStorage.setItem(CART_KEY, JSON.stringify(items))
+      : AsyncStorage.removeItem(CART_KEY);
+    job.catch(() => {});
+  }, [CART_KEY, items, ready]);
 
   const addItem = useCallback(
     (product: { id: string; name: string; price: number; cogs?: number }) => {
@@ -41,7 +49,6 @@ function useCartState(userId: string) {
                 qty: 1,
               },
             ];
-        AsyncStorage.setItem(CART_KEY, JSON.stringify(next));
         return next;
       });
     },
@@ -57,7 +64,6 @@ function useCartState(userId: string) {
             : i
         )
         .filter((i) => i.qty > 0);
-      AsyncStorage.setItem(CART_KEY, JSON.stringify(next));
       return next;
     });
   }, []);
@@ -65,14 +71,12 @@ function useCartState(userId: string) {
   const removeItem = useCallback((productId: string) => {
     setItems((prev) => {
       const next = prev.filter((i) => i.productId !== productId);
-      AsyncStorage.setItem(CART_KEY, JSON.stringify(next));
       return next;
     });
   }, []);
 
   const clearCart = useCallback(() => {
     setItems([]);
-    AsyncStorage.removeItem(CART_KEY);
   }, []);
 
   const total = useMemo(

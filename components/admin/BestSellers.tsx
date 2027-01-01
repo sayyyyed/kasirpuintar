@@ -14,7 +14,7 @@ const live = () => Q.or(Q.where("deleted_at",null), Q.where("deleted_at",0));
 export default function BestSellers() {
   const [period, changePeriod] = useState(0);
   const [category, select] = useState("");
-  const [limit, show] = useState(5);
+  const [expanded, show] = useState(false);
   const [items, setItems] = useState<TransactionItem[]>([]);
   const [sales, setSales] = useState(new Set<string>());
   const [products, setProducts] = useState(new Map<string,Product>());
@@ -61,14 +61,14 @@ export default function BestSellers() {
 
   return <View className="px-6 mt-8 gap-2">
     <Text className="font-sans-semibold text-lg text-kumo-default">Produk Terlaris</Text>
-    <PeriodFilter value={period} onChange={i => {changePeriod(i); show(5); select("");}} />
+    <PeriodFilter value={period} onChange={i => {changePeriod(i); show(false); select("");}} />
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 pb-2">
       {[["","Semua kategori"], ...Array.from(groups)].map(([id,label]) =>
         <Button key={id} variant={id === category ? "primary" : "outline"}
-          onPress={() => {select(id);show(5);}}>{label}</Button>)}
+          onPress={() => {select(id);show(false);}}>{label}</Button>)}
     </ScrollView>
     {!ranked.length && <Text className="text-kumo-subtle">Belum ada penjualan untuk pilihan ini.</Text>}
-    {ranked.slice(0,limit).map((p,i) => <View key={p.id} className="flex-row items-center py-3 gap-3 border-b border-kumo-line">
+    {ranked.slice(0,expanded ? ranked.length : 5).map((p,i) => <View key={p.id} className="flex-row items-center py-3 gap-3 border-b border-kumo-line">
       <Text className="font-sans-semibold text-kumo-default">{i+1}</Text>
       <ProductAvatar compact name={p.name} uri={products.get(p.id)?.imageUrl} />
       <View className="flex-1 gap-1">
@@ -79,8 +79,8 @@ export default function BestSellers() {
         </View>
       </View>
     </View>)}
-    {ranked.length > 5 && <Button variant="outline" onPress={() => show(limit === 5 ? ranked.length : 5)}>
-      {limit === 5 ? "Lihat Semua Produk" : "Tampilkan 5 Produk"}
+    {ranked.length > 5 && <Button variant="outline" onPress={() => show(!expanded)}>
+      {!expanded ? "Lihat Semua Produk" : "Tampilkan 5 Produk"}
     </Button>}
   </View>;
 }

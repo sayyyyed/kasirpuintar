@@ -86,14 +86,21 @@ export default function ShiftHistory({ userId }: { userId: string }) {
   const [period, setPeriod] = useState(4);
   const [rows, setRows] = useState<Shift[]>([]);
   const [id, select] = useState("");
+  const [counts, setCounts] = useState(new Map<string, number>());
   const [rate, setRate] = useState(0);
   const { enabled } = usePayrollSettings();
   useEffect(() => {
     database.get<User>("users").find(userId).then(u => setRate(u.hourlyRate || 0)).catch(() => setRate(0));
+    const sales = database.get<Transaction>("transactions").query(Q.where("user_id",userId),live())
+      .observe().subscribe(txns => {
+        const next = new Map<string, number>();
+        txns.forEach(t => next.set(t.shiftId,(next.get(t.shiftId) ?? 0) + 1));
+        setCounts(next);
+      });
     const sub = database.get<Shift>("shifts").query(Q.where("user_id",userId),live(),
       Q.sortBy("clock_in_at",Q.desc)).observeWithColumns(["status","sales_total","clock_out_at"])
       .subscribe(s => setRows([...s]));
-    return () => sub.unsubscribe();
+    return () => { sub.unsubscribe(); sales.unsubscribe(); };
   },[userId]);
   const selected = rows.find(s => s.id === id);
   if (selected) return <View style={{flexShrink:1}}>
@@ -112,7 +119,7 @@ export default function ShiftHistory({ userId }: { userId: string }) {
           <ShiftStatus shift={s} />
         </View>
         <Text className="text-kumo-default">{s.clockInAt.toLocaleTimeString("id-ID")} – {s.clockOutAt?.toLocaleTimeString("id-ID") || "sekarang"} · {duration(s)}</Text>
-        <Text className="text-lg font-sans-semibold text-kumo-brand">{fmt(s.salesTotal)}</Text>
+        <Text className="text-lg font-sans-semibold text-kumo-brand">{counts.get(s.id) || 0} transaksi · {fmt(s.salesTotal)}</Text>
         {enabled && rate > 0 && !!s.clockOutAt && <Text className="text-kumo-subtle">Upah {fmt(Math.round(rate * (s.clockOutAt.getTime()-s.clockInAt.getTime())/3600000))}</Text>}
       </Pressable>} />
   </View>;

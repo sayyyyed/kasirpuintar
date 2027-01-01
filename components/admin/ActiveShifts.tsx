@@ -12,7 +12,7 @@ import { duration, ShiftSales, ShiftStatus } from "../ShiftHistory";
 const warningHours = 10;
 const reasons = ["Lupa mengakhiri shift", "Pergantian karyawan", "Koreksi operasional", "Lainnya"];
 
-function ActiveRow({ shift, name, open }: {shift: Shift; name: string; open: (end:boolean) => void}) {
+function ActiveRow({ shift, name, open }: {shift: Shift; name: string; open: (end:boolean, count:number) => void}) {
   const [count, setCount] = useState(0);
   useEffect(() => {
     const sub = database.get<Transaction>("transactions").query(Q.where("shift_id", shift.id),
@@ -28,8 +28,8 @@ function ActiveRow({ shift, name, open }: {shift: Shift; name: string; open: (en
     {Date.now() - shift.clockInAt.getTime() >= warningHours*3600000 &&
       <Text className="font-sans-semibold text-kumo-warning">Shift sudah berjalan {warningHours} jam atau lebih</Text>}
     <View className="flex-row flex-wrap gap-2">
-      <Button variant="outline" onPress={() => open(false)}>Detail</Button>
-      <Button variant="danger" onPress={() => open(true)}>Akhiri Shift</Button>
+      <Button variant="outline" onPress={() => open(false, count)}>Detail</Button>
+      <Button variant="danger" onPress={() => open(true, count)}>Akhiri Shift</Button>
     </View>
   </View>;
 }
@@ -40,6 +40,7 @@ export default function ActiveShifts({ onCount }: {onCount:(n:number)=>void}) {
   const [names, setNames] = useState(new Map<string,string>());
   const [selected, select] = useState("");
   const [closing, setClosing] = useState(false);
+  const [count, setCount] = useState(0);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const lock = React.useRef(false);
@@ -71,11 +72,11 @@ export default function ActiveShifts({ onCount }: {onCount:(n:number)=>void}) {
     <Text className="text-sm text-kumo-subtle">{isOnline ? "Sinkron terakhir" : "Offline · Data terakhir"} {lastSyncFormatted} · {outboxPending} tertunda</Text>
     {!rows.length && <Text className="text-kumo-subtle">Tidak ada shift aktif.</Text>}
     {rows.map(s => <ActiveRow key={s.id} shift={s} name={names.get(s.userId) || "Staf belum tersinkron"}
-      open={end => {select(s.id); setClosing(end); setReason("");}} />)}
+      open={(end, total) => {setCount(total); select(s.id); setClosing(end); setReason("");}} />)}
     <SheetModal visible={!!shift} title={(closing ? "Akhiri shift " : "Shift ") + (names.get(shift?.userId || "") || "staf")}
       onClose={() => {if (!busy) select("");}}>
       {shift && (closing ? <ScrollView>
-        <Text className="text-kumo-default mb-2">Mulai {shift.clockInAt.toLocaleString("id-ID")} · {duration(shift)}. Pilih alasan untuk menutup shift sekarang.</Text>
+        <Text className="text-kumo-default mb-2">Mulai {shift.clockInAt.toLocaleString("id-ID")} · {duration(shift)} · {count} transaksi. Pilih alasan untuk menutup shift sekarang.</Text>
         {reasons.map(r => <Button className="mb-2" key={r} variant={r===reason?"primary":"outline"} onPress={() => setReason(r)}>{r}</Button>)}
         <View className="flex-row gap-2 flex-wrap">
           <Button variant="outline" disabled={busy} onPress={() => select("")}>Batal</Button>

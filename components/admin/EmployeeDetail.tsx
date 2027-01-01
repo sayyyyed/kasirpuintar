@@ -235,7 +235,7 @@ export default function EmployeeDetail({ visible, employee, onClose, onUpdate }:
                 </Text>
               )}
               <Text className="text-xs font-sans text-kumo-subtle mt-1 mb-3">
-                PIN lama tidak dapat ditampilkan. Buat PIN baru untuk menggantinya.
+                Buat PIN baru untuk mengganti PIN login.
               </Text>
               <View className="flex-row gap-2 items-end">
                 <View className="flex-1">

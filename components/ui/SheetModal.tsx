@@ -195,7 +195,7 @@ export default function SheetModal({ visible, title, onClose, children }: Props)
               paddingBottom: 12,
             }}
           >
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 12, flex: 1 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12, flex: 1, paddingRight: 8 }}>
               <View
                 style={{
                   width: 6,
