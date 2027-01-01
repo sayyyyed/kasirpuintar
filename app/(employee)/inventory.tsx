@@ -1,10 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { View, Text, Pressable, TextInput, Alert, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { FlashList } from "@shopify/flash-list";
 import {
-  Search,
-  Package,
   AlertTriangle,
   TrendingUp,
   TrendingDown,
@@ -18,8 +15,6 @@ import { database } from "@/db";
 import { Colors } from "@/constants/Colors";
 import { useAuth } from "@/hooks/useAuth";
 import { useShift } from "@/hooks/useShift";
-import { useProducts } from "@/hooks/useProducts";
-import { useCategories } from "@/hooks/useCategories";
 import SheetModal from "@/components/ui/SheetModal";
 import Input from "@/components/ui/Input";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
@@ -41,10 +36,7 @@ type EntryType = "income" | "expense";
 export default function InventoryScreen() {
   const { user } = useAuth();
   const { shift } = useShift();
-  const products = useProducts();
-  const categories = useCategories();
 
-  const [search, setSearch] = useState("");
   const [txns, setTxns] = useState<any[]>([]);
   const [entries, setEntries] = useState<any[]>([]);
 
@@ -106,25 +98,6 @@ export default function InventoryScreen() {
 
   const pemasukan = salesTotal + incomeManual;
   const pengeluaran = expenseTotal;
-
-  const categoryNames = useMemo(() => {
-    const map: Record<string, string> = {};
-    categories.forEach((c: any) => (map[c.id] = c.name));
-    return map;
-  }, [categories]);
-
-  const lowStockCount = useMemo(
-    () => products.filter((p: any) => (p.stock || 0) <= 10).length,
-    [products]
-  );
-
-  const filtered = useMemo(() => {
-    if (!search) return products;
-    const q = search.toLowerCase();
-    return products.filter((p: any) =>
-      (p.name || "").toLowerCase().includes(q)
-    );
-  }, [search, products]);
 
   const openEntry = (type: EntryType) => {
     if (!shift) {
@@ -364,92 +337,12 @@ export default function InventoryScreen() {
         )}
       </View>
 
-      {/* Product section */}
-      <View className="px-6 mb-3">
-        <Text className="text-sm font-sans-semibold text-kumo-subtle  ">
-          Daftar Produk
-        </Text>
-      </View>
-
-      {lowStockCount > 0 && (
-        <View className="mx-6 mb-3 flex-row items-center bg-kumo-warning-tint rounded-lg px-4 py-3">
-          <AlertTriangle
-            size={18}
-            color={Colors.accent.DEFAULT}
-            strokeWidth={2}
-          />
-          <Text className="ml-2 text-sm font-sans-semibold text-kumo-warning">
-            {lowStockCount} produk stok rendah
-          </Text>
-        </View>
-      )}
-
-      <View className="px-6 pb-4">
-        <View className="flex-row items-center bg-kumo-fill rounded-md px-4">
-          <Search size={18} color={Colors.gray[400]} strokeWidth={2} />
-          <TextInput
-            className="flex-1 h-12 ml-3 text-base text-kumo-default font-sans"
-            placeholder="Cari produk..."
-            placeholderTextColor={Colors.gray[400]}
-            value={search}
-            onChangeText={setSearch}
-          />
-        </View>
-      </View>
     </View>
   );
 
   return (
     <SafeAreaView className="flex-1 bg-kumo-base">
-      {products.length === 0 && search === "" ? (
-        <ScrollView keyboardShouldPersistTaps="handled">
-          {header}
-          <View className="items-center justify-center py-12">
-            <Package size={44} color={Colors.gray[300]} strokeWidth={1.5} />
-            <Text className="text-base font-sans-medium text-kumo-subtle mt-4">
-              Belum ada data produk
-            </Text>
-            <Text className="text-sm font-sans text-kumo-subtle mt-1 text-center px-8">
-              Produk akan muncul setelah ditambahkan pemilik & disinkronkan
-            </Text>
-          </View>
-        </ScrollView>
-      ) : (
-        <FlashList
-          data={filtered}
-          ListHeaderComponent={header}
-          contentContainerStyle={{ paddingBottom: 24 }}
-          keyExtractor={(item: any) => item.id}
-          renderItem={({ item }: { item: any }) => {
-            const isLow = (item.stock || 0) <= 10;
-            return (
-              <View className="flex-row items-center px-6 py-4 border-b border-kumo-line">
-                <View className="flex-1">
-                  <Text className="text-base font-sans-semibold text-kumo-default">
-                    {item.name}
-                  </Text>
-                  <Text className="text-xs font-sans text-kumo-subtle mt-0.5">
-                    {categoryNames[item.category_id] || "Tanpa Kategori"}
-                  </Text>
-                </View>
-                <View className="items-end">
-                  <Text
-                    className={`text-lg font-sans-semibold ${
-                      isLow ? "text-kumo-danger" : "text-kumo-default"
-                    }`}
-                  >
-                    {item.stock || 0}
-                  </Text>
-                  <Text className="text-xs font-sans text-kumo-subtle">
-                    {isLow ? "Stok rendah" : "pcs"}
-                  </Text>
-                </View>
-              </View>
-            );
-          }}
-        />
-      )}
-
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="pb-8">{header}</ScrollView>
       {/* Entry Sheet */}
       <SheetModal
         visible={showModal}

@@ -1,3 +1,5 @@
+import ShiftHistory from "@/components/ShiftHistory";
+import ActionButton from "@/components/ui/Button";
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -44,6 +46,7 @@ function monthRange() {
 export default function EmployeeDetail({ visible, employee, onClose, onUpdate }: Props) {
   const { enabled } = usePayrollSettings();
   const [loading, setLoading] = useState(false);
+  const [history, setHistory] = useState(false);
   const [shifts, setShifts] = useState<any[]>([]);
   const [periods, setPeriods] = useState<any[]>([]);
   const [editRate, setEditRate] = useState("");
@@ -161,6 +164,12 @@ export default function EmployeeDetail({ visible, employee, onClose, onUpdate }:
     return `${h}j ${m}m`;
   };
 
+  if (history && employee) return (
+    <SheetModal visible={visible} title={"Riwayat · " + employee.name} onClose={() => setHistory(false)}>
+      <ShiftHistory key={employee.id} userId={employee.id} />
+    </SheetModal>
+  );
+
   return (
     <SheetModal
       visible={visible}
@@ -174,6 +183,7 @@ export default function EmployeeDetail({ visible, employee, onClose, onUpdate }:
           </View>
         ) : (
           <>
+            <ActionButton variant="outline" fullWidth className="mb-4" onPress={() => setHistory(true)}>Riwayat Shift dan Transaksi</ActionButton>
             {/* Role & Rate */}
             <View className="flex-row items-center justify-between mb-4 bg-kumo-base border border-kumo-hairline rounded-lg p-4">
               <View>
