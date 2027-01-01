@@ -1,5 +1,5 @@
 import { createContext, createElement, useContext, type ReactNode } from "react";
-import { ActivityIndicator, View, Text } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import Button from "@/components/ui/Button";
 import { useAuth } from "./useAuth";
 import type { Shift } from "@/db/models";
@@ -32,15 +32,16 @@ function useActiveShift(userId: string) {
     return () => sub.unsubscribe();
   }, [userId, attempt]);
 
+  const started = shift?.clockInAt?.getTime();
   useEffect(() => {
-    if (!shift?.clockInAt) return;
+    if (!started) return;
     const tick = () => {
-      setElapsed(Math.floor((Date.now() - shift.clockInAt.getTime()) / 1000));
+      setElapsed(Math.max(0, Math.floor((Date.now() - started) / 1000)));
     };
     tick();
     const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
-  }, [shift?.clockInAt]);
+  }, [started]);
 
   const formattedTime = useMemo(() => {
     const hrs = Math.floor(elapsed / 3600);

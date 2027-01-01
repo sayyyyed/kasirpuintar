@@ -1,10 +1,10 @@
 import { sanitizeCurrency } from "@/utils/currency";
 import { supabase } from "../supabase";
-import { getSyncSettings, syncAllDetailed } from "../sync";
+import { getSyncSettings, syncAllDetailed, schedulePush } from "../sync";
 import { database } from "@/db";
 import { Q } from "@nozbe/watermelondb";
 import * as Crypto from "expo-crypto";
-import { enqueueMutation } from "./helpers";
+import { enqueueMutation, prepareMutation } from "./helpers";
 
 export type ShiftInput = {
   userId: string;
@@ -32,13 +32,13 @@ export async function clockIn(input: ShiftInput) {
 
   await database.write(async () => {
     if (await getOpenShift(input.userId)) throw new Error("Shift sudah aktif.");
-    await database.get("shifts").create((s: any) => {
+    const shift = database.get("shifts").prepareCreate((s: any) => {
       s._raw.id = id;
       Object.assign(s._raw, payload);
     });
+    await database.batch(shift, prepareMutation("shifts",id,payload));
   });
-
-  await enqueueMutation("shifts", id, "upsert", payload);
+  schedulePush();
   return id;
 }
 
@@ -57,28 +57,13 @@ export async function clockOut(shiftId: string, closingCash: number) {
 
   await database.write(async () => {
     if ((shift as any).status !== "open") throw new Error("Shift sudah berakhir.");
-    await shift.update((s: any) => {
+    const changed = shift.prepareUpdate((s: any) => {
       Object.assign(s._raw, updates);
     });
+    const { _status, _changed, ...payload } = (changed as any)._raw;
+    await database.batch(changed, prepareMutation("shifts", shiftId, payload));
   });
-
-  const raw = {
-    id: shift.id,
-    user_id: (shift as any).userId,
-    clock_in_at: (shift as any).clockInAt?.getTime?.() ?? null,
-    clock_out_at: (shift as any).clockOutAt?.getTime?.() ?? null,
-    opening_cash: (shift as any).openingCash,
-    closing_cash: (shift as any).closingCash ?? null,
-    sales_total: (shift as any).salesTotal,
-    expense_total: (shift as any).expenseTotal,
-    status: (shift as any).status,
-    created_at: (shift as any).createdAt?.getTime?.() ?? null,
-    deleted_at: null,
-  };
-  await enqueueMutation("shifts", shiftId, "upsert", {
-    ...raw,
-    ...updates,
-  });
+  schedulePush();
 }
 
 export async function updateShiftTotals(shiftId: string) {

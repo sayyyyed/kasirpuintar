@@ -150,8 +150,10 @@ export default function POSScreen() {
   const change = paid - total;
   const paidValid = payMethod !== "cash" || paid >= total;
 
+  const paymentLock = React.useRef(false);
   const handlePay = async () => {
-    if (!shift || !user || !paidValid) return;
+    if (!shift || !user || !paidValid || !cart.length || paymentLock.current) return;
+    paymentLock.current = true;
     setProcessing(true);
     try {
       const saved = await createTransaction({
@@ -174,11 +176,13 @@ export default function POSScreen() {
     } catch (err: any) {
       Alert.alert("Gagal", err.message || "Transaksi gagal diproses");
     } finally {
+      paymentLock.current = false;
       setProcessing(false);
     }
   };
 
   const closePayment = () => {
+    if (paymentLock.current) return;
     setShowPayment(false);
     setSuccessTxn(null);
   };

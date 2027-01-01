@@ -1,7 +1,8 @@
+import { schedulePush } from "../sync";
 import type { Shift, Product, Category } from "@/db/models";
 import { database } from "@/db";
 import * as Crypto from "expo-crypto";
-import { enqueueMutation } from "./helpers";
+import { prepareMutation } from "./helpers";
 import { sanitizeCurrency } from "@/utils/currency";
 
 export type CartItem = {
@@ -54,22 +55,22 @@ export async function createTransaction(input: TransactionInput) {
     deleted_at: null,
   };
 
-  const outbox: {
-    table: string;
-    id: string;
-    payload: Record<string, unknown>;
-  }[] = [];
+  if (!items.length || items.some(i => !Number.isSafeInteger(i.qty) || !i.qty) ||
+      !Number.isSafeInteger(total) || total < 0 || paid < total) {
+    throw new Error("Periksa jumlah pesanan dan pembayaran.");
+  }
 
   await database.write(async () => {
     const shift = await database.get<Shift>("shifts").find(input.shiftId);
     if (shift.userId !== input.userId || shift.status !== "open" || shift.clockOutAt || shift.deletedAt?.getTime()) {
       throw new Error("Shift sudah berakhir. Periksa dashboard sebelum melanjutkan.");
     }
-    await database.get("transactions").create((t: any) => {
+    const sale = database.get("transactions").prepareCreate((t: any) => {
       t._raw.id = id;
       Object.assign(t._raw, transactionPayload);
     });
 
+    const batch = [sale, prepareMutation("transactions", id, transactionPayload)];
     const categories = new Map((await database.get<Category>("categories").query().fetch())
       .map(c => [c.id, c.name]));
     for (const item of items) {
@@ -93,17 +94,14 @@ export async function createTransaction(input: TransactionInput) {
         deleted_at: null,
       };
 
-      await database.get("transaction_items").create((ti: any) => {
+      const line = database.get("transaction_items").prepareCreate((ti: any) => {
         Object.assign(ti._raw, itemPayload);
       });
-      outbox.push({ table: "transaction_items", id: itemId, payload: itemPayload });
+      batch.push(line, prepareMutation("transaction_items", itemId, itemPayload));
     }
+    await database.batch(batch);
   });
-
-  await enqueueMutation("transactions", id, "upsert", transactionPayload);
-  for (const m of outbox) {
-    await enqueueMutation(m.table, m.id, "upsert", m.payload);
-  }
+  schedulePush();
   // Reuse the normalized values written above, even after the cart is cleared.
   return {
     transactionId: id,

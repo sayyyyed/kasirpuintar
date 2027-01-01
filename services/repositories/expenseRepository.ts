@@ -1,3 +1,4 @@
+import type { Shift } from "@/db/models";
 import { database } from "@/db";
 import { Q } from "@nozbe/watermelondb";
 import * as Crypto from "expo-crypto";
@@ -34,6 +35,10 @@ export async function createExpenseEntry(input: ExpenseEntryInput) {
   };
 
   await database.write(async () => {
+    const shift = await database.get<Shift>("shifts").find(input.shiftId);
+    if (shift.status !== "open" || shift.userId !== input.userId || shift.clockOutAt) {
+      throw new Error("Shift sudah berakhir. Buka dashboard untuk memulai shift.");
+    }
     await database.get("expenses").create((e: any) => {
       e._raw.id = id;
       Object.assign(e._raw, payload);
