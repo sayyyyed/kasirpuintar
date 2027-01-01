@@ -55,16 +55,16 @@ const variantClasses: Record<ButtonVariant, { container: string; text: string }>
     text: "text-kumo-subtle font-sans-medium",
   },
   ghostDanger: {
-    container: "bg-transparent active:bg-kumo-danger-tint",
+    container: "bg-kumo-danger-tint active:bg-kumo-fill",
     text: "text-kumo-subtle font-sans-medium",
   },
 };
 
 const sizeClasses: Record<ButtonSize, { container: string; text: string }> = {
-  sm: { container: "h-8 px-3", text: "text-xs" },
-  md: { container: "h-9 px-4", text: "text-sm" },
-  icon: { container: "size-9 p-0", text: "text-sm" },
-  lg: { container: "h-10 px-5", text: "text-sm" },
+  sm: { container: "min-h-12 px-3", text: "text-xs" },
+  md: { container: "min-h-12 px-4", text: "text-sm" },
+  icon: { container: "w-12 h-12 p-0", text: "text-sm" },
+  lg: { container: "min-h-14 px-3", text: "text-base" },
 };
 
 export function Button({
@@ -114,7 +114,7 @@ export function Button({
       {variant === "primary" || variant === "secondary" || variant === "danger" ? (
         <View className="pointer-events-none absolute inset-0 bg-white opacity-[0.08]" />
       ) : null}
-      <View className="relative flex-row items-center justify-center gap-2">
+      <View pointerEvents="none" className="relative flex-row items-center justify-center gap-2">
         {loading ? <ActivityIndicator color="#FFFFFF" size="small" /> : icon}
         {typeof children === "string" ? (
           <Text

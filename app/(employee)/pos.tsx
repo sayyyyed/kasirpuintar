@@ -1,3 +1,5 @@
+import Button from "@/components/ui/Button";
+import { FlatList } from "react-native";
 import ProductAvatar from "@/components/ui/ProductAvatar";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -21,7 +23,7 @@ import {
   Landmark,
   Check,
   Package,
-  X,
+  ArrowLeft,
   AlertTriangle,
   Printer,
 } from "lucide-react-native";
@@ -83,11 +85,16 @@ export default function POSScreen() {
     pullChanges().catch(() => {});
   }, []);
 
-  const categoryNames = useMemo(() => {
-    const map: Record<string, string> = { Semua: "Semua" };
-    categories.forEach((c: any) => (map[c.id] = c.name));
-    return map;
-  }, [categories]);
+  useEffect(() => {
+    if (!count) setShowCart(false);
+  }, [count]);
+
+  useEffect(() => {
+    if (!shift && showPayment && !successTxn && !processing) {
+      setShowPayment(false);
+      Alert.alert("Shift sudah berakhir", "Periksa dashboard untuk melanjutkan.");
+    }
+  }, [shift, showPayment, successTxn, processing]);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -315,7 +322,7 @@ export default function POSScreen() {
               onPress={() => setShowCart(true)}
             >
               <Text className="text-kumo-inverse font-sans-semibold text-base">
-                {count} item
+                Lihat Pesanan ({count})
               </Text>
               <Text className="text-kumo-inverse font-sans-semibold text-lg">
                 {fmt(total)}
@@ -325,62 +332,38 @@ export default function POSScreen() {
         </View>
       ) : (
         <View className="flex-1">
-          <View className="flex-row items-center justify-between px-4 py-3 bg-kumo-fill">
-            <Text className="text-sm font-sans-semibold text-kumo-default  ">
-              Keranjang ({count})
-            </Text>
-            <Pressable onPress={() => setShowCart(false)}>
-              <X size={22} color={Colors.gray[600]} />
-            </Pressable>
-          </View>
-          {cart.length === 0 ? (
-            <View className="flex-1 items-center justify-center">
-              <Text className="text-kumo-subtle font-sans">Keranjang kosong</Text>
-            </View>
-          ) : (
-            <FlashList
-              data={cart}
-              renderItem={({ item }) => (
-                <View className="flex-row items-center px-4 py-3 border-b border-kumo-line">
-                  <View className="flex-1">
-                    <Text className="text-sm font-sans-semibold text-kumo-default">
-                      {item.name}
-                    </Text>
-                    <Text className="text-xs font-sans text-kumo-subtle">
-                      {fmt(item.price)} x {item.qty}
-                    </Text>
-                  </View>
+          <Text className="text-xl px-4 py-3 font-sans-semibold text-kumo-default">
+            Rincian Pesanan ({count})
+          </Text>
+          <FlatList
+            style={{ flex: 1 }}
+            contentContainerStyle={{ flexGrow: 1, justifyContent: "flex-end" }}
+            data={cart}
+            keyExtractor={item => item.productId}
+            renderItem={({ item }) => (
+              <View className="px-4 py-4 border-t border-kumo-line gap-3">
+                <View className="flex-row justify-between flex-wrap gap-2">
+                  <Text className="text-lg font-sans-semibold flex-1 text-kumo-default">{item.name}</Text>
+                  <Text className="text-lg font-sans-semibold text-kumo-brand">{fmt(item.price * item.qty)}</Text>
+                </View>
+                <View className="flex-row items-center gap-2 flex-wrap justify-between">
+                  <Text className="text-base font-sans-medium text-kumo-default">{fmt(item.price)} × {item.qty}</Text>
                   <View className="flex-row items-center gap-2">
-                    <Pressable
-                      className="w-8 h-8 rounded-md bg-kumo-fill items-center justify-center"
-                      onPress={() => updateQty(item.productId, -1)}
-                    >
-                      <Minus
-                        size={14}
-                        color={Colors.gray[600]}
-                        strokeWidth={2.5}
-                      />
-                    </Pressable>
-                    <Text className="text-sm font-sans-semibold w-6 text-center">
-                      {item.qty}
-                    </Text>
-                    <Pressable
-                      className="w-8 h-8 rounded-md bg-kumo-brand items-center justify-center"
-                      onPress={() => updateQty(item.productId, 1)}
-                    >
-                      <Plus size={14} color="#FFF" strokeWidth={2.5} />
-                    </Pressable>
-                    <Pressable
-                      className="w-8 h-8 rounded-md bg-kumo-danger-tint items-center justify-center ml-1"
-                      onPress={() => removeItem(item.productId)}
-                    >
-                      <Trash2 size={14} color="#EF4444" strokeWidth={2} />
-                    </Pressable>
+                    <Button variant="outline" size="icon" accessibilityLabel={"Kurangi " + item.name} onPress={() => updateQty(item.productId,-1)}>
+                      <Minus size={22} color={Colors.gray[700]} />
+                    </Button>
+                    <Text className="text-lg font-sans-semibold text-kumo-default">{item.qty}</Text>
+                    <Button size="icon" accessibilityLabel={"Tambah " + item.name} onPress={() => updateQty(item.productId,1)}>
+                      <Plus size={22} color={Colors.kumo.inverse} />
+                    </Button>
+                    <Button variant="ghostDanger" size="icon" accessibilityLabel={"Hapus " + item.name} onPress={() => removeItem(item.productId)}>
+                      <Trash2 size={22} color={Colors.kumo.danger} />
+                    </Button>
                   </View>
                 </View>
-              )}
-            />
-          )}
+              </View>
+            )}
+          />
           <View className="p-4 bg-kumo-fill">
             <View className="flex-row justify-between mb-3">
               <Text className="text-sm font-sans-medium text-kumo-subtle  ">
@@ -393,18 +376,12 @@ export default function POSScreen() {
                 {fmt(total)}
               </Text>
             </View>
-            <Pressable
-              className={`h-16 rounded-lg items-center justify-center flex-row ${
-                cart.length > 0 ? "bg-kumo-success" : "bg-kumo-fill"
-              }`}
-              disabled={cart.length === 0}
-              onPress={openPayment}
-            >
-              <Banknote size={22} color="#FFF" strokeWidth={2.5} />
-              <Text className="ml-3 text-lg font-sans-semibold text-kumo-inverse">
-                Proses Pembayaran
-              </Text>
-            </Pressable>
+            <View className="flex-row gap-3">
+              <Button variant="outline" size="lg" className="flex-1" onPress={() => setShowCart(false)}
+                icon={<ArrowLeft size={20} color={Colors.gray[700]} />}>Kembali</Button>
+              <Button size="lg" className="flex-1" onPress={openPayment} disabled={!cart.length}
+                icon={<Banknote size={20} color={Colors.kumo.inverse} />}>Bayar</Button>
+            </View>
           </View>
         </View>
       )}
