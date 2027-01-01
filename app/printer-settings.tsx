@@ -79,7 +79,9 @@ export default function PrinterSettingsScreen() {
   };
 
   const persist = async (next: PrinterSettings) => {
-    await Promise.all([savePrinterSettings(next), saveAppSettings(appSettings)]);
+    const storeName = appSettings.storeName.trim();
+    if (!storeName) throw new Error("Nama toko harus diisi.");
+    await Promise.all([savePrinterSettings(next), saveAppSettings({ ...appSettings, storeName })]);
   };
 
   const findPrinter = () => run("Muat perangkat", async () => {
@@ -172,7 +174,7 @@ export default function PrinterSettingsScreen() {
               className="bg-kumo-control border border-kumo-line rounded-lg px-3 h-12 text-base text-kumo-default font-sans"
               value={appSettings.storeName}
               onChangeText={(storeName) => setAppSettings({ ...appSettings, storeName })}
-              onBlur={() => saveAppSettings(appSettings).catch(() => Alert.alert("Gagal menyimpan nama toko"))}
+
               placeholder="Nama toko"
             />
           </View>

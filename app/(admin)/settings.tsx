@@ -1,3 +1,6 @@
+import Button from "@/components/ui/Button";
+import Toast from "@/components/ui/Toast";
+import { useFocusEffect } from "expo-router";
 import React, { useState, useCallback } from "react";
 import { View, Text, Pressable, ScrollView, Switch, Alert, TextInput } from "react-native";
 import { useRouter } from "expo-router";
@@ -56,7 +59,9 @@ function SettingItem({
   return (
     <Pressable
       className="flex-row items-center py-4 border-b border-kumo-line"
-      onPress={onPress}
+      accessibilityRole={onToggle ? "switch" : "button"}
+      accessibilityState={onToggle ? {checked:value} : undefined}
+      onPress={onToggle ? () => onToggle(!value) : onPress}
     >
       <View className={`w-12 h-12 rounded-lg items-center justify-center ${iconBg}`}>
         {icon}
@@ -66,7 +71,7 @@ function SettingItem({
         <Text className="text-xs font-sans text-kumo-subtle mt-0.5">{subtitle}</Text>
       </View>
       {onToggle !== undefined ? (
-        <Switch
+        <Switch pointerEvents="none"
           value={value}
           onValueChange={onToggle}
           trackColor={{ false: Colors.gray[300], true: Colors.primary.DEFAULT }}
@@ -97,9 +102,41 @@ export default function SettingsScreen() {
     });
   }, []);
 
+  const [savedName, setSavedName] = useState("");
+  const [savingName, setSavingName] = useState(false);
+  const [saved, setSaved] = useState(false);
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    getAppSettings().then(value => {
+      if (!active) return;
+      setAppSettings(value);
+      setSavedName(value.storeName);
+    }).catch(() => Alert.alert("Gagal memuat nama toko"));
+    return () => { active = false; };
+  }, []));
   React.useEffect(() => {
-    getAppSettings().then(setAppSettings);
-  }, []);
+    if (!saved) return;
+    const timer = setTimeout(() => setSaved(false), 2500);
+    return () => clearTimeout(timer);
+  }, [saved]);
+
+  const saveName = async () => {
+    if (!appSettings || savingName) return;
+    const storeName = appSettings.storeName.trim();
+    if (!storeName) return;
+    setSavingName(true);
+    try {
+      const next = { ...appSettings, storeName };
+      await saveAppSettings(next);
+      setAppSettings(next);
+      setSavedName(storeName);
+      setSaved(true);
+    } catch {
+      Alert.alert("Gagal menyimpan nama toko", "Silakan coba lagi.");
+    } finally {
+      setSavingName(false);
+    }
+  };
 
   const toggleAutoSync = useCallback(
     async (value: boolean) => {
@@ -201,9 +238,14 @@ export default function SettingsScreen() {
                   className="bg-kumo-control border border-kumo-line rounded-lg px-3 h-11 text-base text-kumo-default font-sans"
                   value={appSettings.storeName}
                   onChangeText={(storeName) => setAppSettings({ ...appSettings, storeName })}
-                  onBlur={() => saveAppSettings(appSettings)}
+                  editable={!savingName}
+                  onSubmitEditing={saveName}
                   placeholder="Nama toko"
                 />
+                <Button className="mt-3" fullWidth loading={savingName} onPress={saveName}
+                  disabled={!appSettings.storeName.trim() || savedName === appSettings.storeName.trim()}>
+                  Simpan Perubahan
+                </Button>
               </View>
             </View>
           </View>
@@ -343,8 +385,7 @@ export default function SettingsScreen() {
               iconBg="bg-kumo-warning-tint"
               title="Stok Rendah"
               subtitle="Peringatan stok hampir habis"
-              value={true}
-              onToggle={() => {}}
+              onPress={() => Alert.alert("Stok Rendah", "Produk dengan stok 10 atau kurang ditampilkan di ringkasan Analitik.")}
             />
           </View>
         </View>
@@ -375,9 +416,9 @@ export default function SettingsScreen() {
             <SettingItem
               icon={<Shield size={20} color={Colors.secondary.DEFAULT} strokeWidth={2} />}
               iconBg="bg-kumo-success-tint"
-              title="Ubah Password"
-              subtitle="Perbarui kata sandi akun"
-              onPress={() => {}}
+              title="Kata sandi owner"
+              subtitle="Cara memperbarui kata sandi akun"
+              onPress={() => Alert.alert("Kata sandi owner", "Kelola kata sandi akun owner melalui Supabase Authentication.")}
               showArrow
             />
           </View>
@@ -406,6 +447,7 @@ export default function SettingsScreen() {
           </Pressable>
         </View>
       </ScrollView>
+      <Toast visible={saved} message="Nama toko tersimpan" tone="success" onDismiss={() => setSaved(false)} />
     </SafeAreaView>
   );
 }
