@@ -1,3 +1,4 @@
+import BestSellers from "@/components/admin/BestSellers";
 import ActiveShifts from "@/components/admin/ActiveShifts";
 import { syncAll } from "@/services/sync";
 import React, { useEffect, useState, useCallback } from "react";
@@ -62,7 +63,6 @@ export default function AnalyticsScreen() {
   const [activeShifts, setActiveShifts] = useState(0);
   const [lowStock, setLowStock] = useState(0);
   const [weekly, setWeekly] = useState<{ day: string; total: number }[]>([]);
-  const [topProducts, setTopProducts] = useState<{ name: string; total: number; qty: number }[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [showReports, setShowReports] = useState(false);
   const weeklyMax = Math.max(...weekly.map((w) => w.total), 1);
@@ -71,23 +71,16 @@ export default function AnalyticsScreen() {
     const todayStart = startOfDay();
     const todayEnd = endOfDay();
 
-    const [txns, shifts, products, items] = await Promise.all([
+    const [txns, products] = await Promise.all([
       database.get("transactions").query(
         Q.where("created_at", Q.gte(todayStart)),
         Q.where("created_at", Q.lte(todayEnd)),
-      ).fetch(),
-      database.get("shifts").query(
-        Q.where("status", Q.eq("open")),
       ).fetch(),
       database.get("products").query(
         Q.where("deleted_at", Q.eq(null)),
         Q.where("active", Q.eq(true)),
       ).fetch(),
-      database.get("transaction_items").query(
-        Q.where("created_at", Q.gte(todayStart)),
-        Q.where("created_at", Q.lte(todayEnd)),
-      ).fetch(),
-    ]).catch(() => [[], [], [], []]);
+    ]).catch(() => [[], []]);
 
     const revenue = (txns as any[]).reduce((s: number, t: any) => s + (t.total || 0), 0);
     setTodayRevenue(revenue);
@@ -110,18 +103,6 @@ export default function AnalyticsScreen() {
     }
     setWeekly(weekData);
 
-    const topMap: Record<string, { name: string; total: number; qty: number }> = {};
-    for (const item of items as any[]) {
-      const key = item.productName || item.product_name || "?";
-      if (!topMap[key]) topMap[key] = { name: key, total: 0, qty: 0 };
-      topMap[key].total += (item.subtotal || item.price * item.qty || 0);
-      topMap[key].qty += (item.qty || 0);
-    }
-    setTopProducts(
-      Object.values(topMap)
-        .sort((a, b) => b.total - a.total)
-        .slice(0, 5)
-    );
   }, []);
 
   useEffect(() => { loadData(); }, [loadData]);
@@ -258,54 +239,7 @@ export default function AnalyticsScreen() {
           </View>
         </View>
 
-        {/* Top Products */}
-        <View className="px-6 mt-8">
-          <Text className="text-sm font-sans-semibold text-kumo-subtle   mb-3">
-            Produk Terlaris Hari Ini
-          </Text>
-          {topProducts.length === 0 ? (
-            <View className="bg-kumo-base border border-kumo-hairline rounded-lg p-6 items-center">
-              <Package size={28} color={Colors.gray[300]} strokeWidth={1.5} />
-              <Text className="text-sm font-sans-medium text-kumo-subtle mt-2">
-                Belum ada penjualan hari ini
-              </Text>
-            </View>
-          ) : (
-            <View className="bg-kumo-base border border-kumo-hairline rounded-lg">
-              {topProducts.map((p, i) => (
-                <View
-                  key={i}
-                  className={`flex-row items-center py-3 px-4 ${
-                    i < topProducts.length - 1 ? "border-b border-kumo-inverse" : ""
-                  }`}
-                >
-                  <View
-                    className="w-8 h-8 rounded-full items-center justify-center mr-3"
-                    style={{ backgroundColor: WEEK_COLORS[i] + "1A" }}
-                  >
-                    <Text
-                      className="text-xs font-sans-semibold"
-                      style={{ color: WEEK_COLORS[i] }}
-                    >
-                      {i + 1}
-                    </Text>
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-sm font-sans-semibold text-kumo-default" numberOfLines={1}>
-                      {p.name}
-                    </Text>
-                    <Text className="text-xs font-sans text-kumo-subtle">
-                      {p.qty}x terjual
-                    </Text>
-                  </View>
-                  <Text className="text-sm font-sans-semibold text-kumo-brand">
-                    {fmt(p.total)}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          )}
-        </View>
+        <BestSellers />
       </ScrollView>
 
       <ReportsSheet visible={showReports} onClose={() => setShowReports(false)} />

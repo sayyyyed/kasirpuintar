@@ -86,7 +86,7 @@ export default function ProductsScreen() {
       );
     }
     if (activeCat !== "Semua") {
-      list = list.filter((p: any) => p.category_id === activeCat);
+      list = list.filter((p: any) => p.categoryId === activeCat);
     }
     return list;
   }, [search, activeCat, products]);
@@ -107,7 +107,7 @@ export default function ProductsScreen() {
       price: String(item.price || 0),
       cogs: String(item.cogs || 0),
       stock: "",
-      categoryId: item.category_id || "",
+      categoryId: item.categoryId || "",
     });
     setShowModal(true);
   };
@@ -279,7 +279,7 @@ export default function ProductsScreen() {
             return (
               <View className="flex-row items-center py-4 border-b border-kumo-line">
                 <Pressable className="flex-row flex-1 items-center" onPress={() => openEdit(item)}>
-                  <ProductAvatar compact name={item.name} uri={item.image_url} />
+                  <ProductAvatar compact name={item.name} uri={item.imageUrl} />
 
                   <View className="ml-4 flex-1">
                     <Text className="text-base font-sans-semibold text-kumo-default">
