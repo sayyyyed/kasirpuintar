@@ -74,6 +74,8 @@ export default function POSScreen() {
   const [payMethod, setPayMethod] = useState<PayMethod>("cash");
   const [paidInput, setPaidInput] = useState("");
   const [processing, setProcessing] = useState(false);
+  const [printing, setPrinting] = useState(false);
+  const printLock = React.useRef(false);
   const [successTxn, setSuccessTxn] = useState<ReceiptInput | null>(null);
 
   useEffect(() => {
@@ -146,7 +148,7 @@ export default function POSScreen() {
     if (!shift || !user || !paidValid) return;
     setProcessing(true);
     try {
-      await createTransaction({
+      const saved = await createTransaction({
         shiftId: shift.id,
         userId: user.id,
         items: cart.map((i) => ({
@@ -160,20 +162,7 @@ export default function POSScreen() {
         paid,
       });
       await updateShiftTotals(shift.id).catch(() => {});
-      setSuccessTxn({
-        employeeName: user.name,
-        transactionId: undefined,
-        createdAt: Date.now(),
-        items: cart.map((item) => ({
-          name: item.name,
-          qty: item.qty,
-          price: item.price,
-        })),
-        total,
-        paymentMethod: payMethod,
-        paid,
-        change: Math.max(0, paid - total),
-      });
+      setSuccessTxn({ ...saved, employeeName: user.name });
       clearCart();
       setShowCart(false);
     } catch (err: any) {
@@ -189,11 +178,21 @@ export default function POSScreen() {
   };
 
   const handlePrintReceipt = async () => {
-    if (!successTxn) return;
+    if (!successTxn || printLock.current) return;
+    printLock.current = true;
+    setPrinting(true);
     try {
       await printReceipt(successTxn);
-    } catch (err: any) {
-      Alert.alert("Gagal mencetak", err?.message || "Tidak dapat membuka printer.");
+      Alert.alert("Data terkirim", "Data struk telah dikirim ke printer.");
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : "Periksa koneksi printer.";
+      Alert.alert("Transaksi tersimpan, cetak gagal", reason, [
+        { text: "Tutup", style: "cancel" },
+        { text: "Coba cetak ulang", onPress: () => void handlePrintReceipt() },
+      ]);
+    } finally {
+      printLock.current = false;
+      setPrinting(false);
     }
   };
 
@@ -442,17 +441,18 @@ export default function POSScreen() {
                 <View className="flex-row items-center justify-between py-1">
                   <Text className="text-sm font-sans text-kumo-subtle">Kembalian</Text>
                   <Text className="text-sm font-sans-semibold text-kumo-success">
-                    {fmt(Math.max(0, successTxn.paid - successTxn.total))}
+                    {fmt(successTxn.change)}
                   </Text>
                 </View>
               </View>
               <Pressable
                 className="h-14 bg-kumo-success rounded-md items-center justify-center mt-6 w-full flex-row"
                 onPress={handlePrintReceipt}
+                disabled={printing}
               >
                 <Printer size={20} color="#FFFFFF" strokeWidth={2.5} />
                 <Text className="text-base font-sans-semibold text-kumo-inverse ml-2">
-                  Cetak Struk
+                  {printing ? "Mengirim..." : "Cetak Struk"}
                 </Text>
               </Pressable>
               <Pressable

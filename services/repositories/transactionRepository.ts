@@ -38,7 +38,7 @@ export async function createTransaction(input: TransactionInput) {
   );
   const total = subtotal - discount;
 
-  const transactionPayload: Record<string, unknown> = {
+  const transactionPayload = {
     id,
     shift_id: input.shiftId,
     user_id: input.userId,
@@ -94,7 +94,16 @@ export async function createTransaction(input: TransactionInput) {
     await enqueueMutation(m.table, m.id, "upsert", m.payload);
   }
   await enqueueMutation("transactions", id, "upsert", transactionPayload);
-  return id;
+  // Reuse the normalized values written above, even after the cart is cleared.
+  return {
+    transactionId: id,
+    createdAt: now,
+    items: items.map(({ productName, qty, price }) => ({ name: productName, qty, price })),
+    total,
+    paymentMethod: input.paymentMethod,
+    paid,
+    change: transactionPayload.change,
+  };
 }
 
 export async function getTransactionsByShift(shiftId: string) {
