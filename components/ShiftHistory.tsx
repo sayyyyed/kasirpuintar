@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { FlatList, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { FlashList, useRecyclingState } from "@shopify/flash-list";
 import { Q } from "@nozbe/watermelondb";
 import { database } from "@/db";
 import type { Shift, Transaction, TransactionItem, User } from "@/db/models";
@@ -24,7 +25,7 @@ const methods: Record<string, string> = { cash: "Tunai", qris: "QRIS", transfer:
 const live = () => Q.or(Q.where("deleted_at", null), Q.where("deleted_at", 0));
 
 function Sale({ sale }: { sale: Transaction }) {
-  const [items, setItems] = useState<TransactionItem[]>([]);
+  const [items, setItems] = useRecyclingState<TransactionItem[]>([], [sale.id]);
   useEffect(() => {
     const sub = database.get<TransactionItem>("transaction_items").query(
       Q.where("transaction_id", sale.id), live()
@@ -46,6 +47,7 @@ function Sale({ sale }: { sale: Transaction }) {
 }
 
 export function ShiftSales({ shift }: { shift: Shift }) {
+  const { height } = useWindowDimensions();
   const [sales, setSales] = useState<Transaction[]>([]);
   const [closer, setCloser] = useState("");
   useEffect(() => {
@@ -56,14 +58,16 @@ export function ShiftSales({ shift }: { shift: Shift }) {
     ).observe().subscribe(setSales);
     return () => sub.unsubscribe();
   }, [shift.id, shift.closedBy]);
-  return <FlatList data={sales} keyExtractor={s => s.id} renderItem={({ item }) => <Sale sale={item} />}
+  return <View style={{ height, flexShrink: 1 }}>
+    <FlashList data={sales} keyExtractor={s => s.id} renderItem={({ item }) => <Sale sale={item} />}
     ListHeaderComponent={<View className="gap-2 py-3 items-start">
       <ShiftStatus shift={shift} />
       <Text className="text-kumo-default">{shift.clockInAt.toLocaleString("id-ID")} – {shift.clockOutAt?.toLocaleString("id-ID") || "sekarang"} · {duration(shift)}</Text>
       {!!closer && <Text className="text-kumo-default">Ditutup oleh {closer}</Text>}
       {!!shift.closeReason && <Text className="text-kumo-default">Alasan · {shift.closeReason}</Text>}
       <Text className="text-lg font-sans-semibold text-kumo-default">{sales.length} transaksi · {fmt(sales.reduce((n,t) => n+t.total,0))}</Text>
-    </View>} />;
+    </View>} />
+  </View>;
 }
 
 export function periodStart(index: number) {
@@ -83,6 +87,8 @@ export function PeriodFilter({ value, onChange }: { value: number; onChange: (i:
 }
 
 export default function ShiftHistory({ userId }: { userId: string }) {
+  // Give FlashList a viewport in both the tab and the resizable staff sheet.
+  const { height } = useWindowDimensions();
   const [period, setPeriod] = useState(4);
   const [rows, setRows] = useState<Shift[]>([]);
   const [id, select] = useState("");
@@ -103,14 +109,14 @@ export default function ShiftHistory({ userId }: { userId: string }) {
     return () => { sub.unsubscribe(); sales.unsubscribe(); };
   },[userId]);
   const selected = rows.find(s => s.id === id);
-  if (selected) return <View style={{flexShrink:1}}>
+  if (selected) return <View style={{ height, flexShrink: 1 }}>
     <Button variant="outline" onPress={() => select("")}>Kembali ke riwayat</Button>
     <ShiftSales shift={selected} />
   </View>;
   const start = periodStart(period);
-  return <View style={{flexShrink:1}}>
+  return <View style={{ height, flexShrink: 1 }}>
     <PeriodFilter value={period} onChange={setPeriod} />
-    <FlatList data={rows.filter(s => s.clockInAt.getTime() >= start)} keyExtractor={s => s.id}
+    <FlashList data={rows.filter(s => s.clockInAt.getTime() >= start)} keyExtractor={s => s.id}
       ListEmptyComponent={<Text className="py-6 text-kumo-subtle">Belum ada shift pada periode ini.</Text>}
       renderItem={({item:s}) => <Pressable accessibilityRole="button" onPress={() => select(s.id)}
         className="border border-kumo-line rounded-lg p-4 mb-3 gap-2 active:bg-kumo-fill">

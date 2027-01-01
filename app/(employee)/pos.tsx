@@ -1,6 +1,5 @@
 import { formatCurrency as fmt } from "@/utils/currency";
 import Button from "@/components/ui/Button";
-import { FlatList } from "react-native";
 import ProductAvatar from "@/components/ui/ProductAvatar";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -336,9 +335,8 @@ export default function POSScreen() {
           <Text className="text-xl px-4 py-3 font-sans-semibold text-kumo-default">
             Rincian Pesanan ({count})
           </Text>
-          <FlatList
-            style={{ flex: 1 }}
-            contentContainerStyle={{ flexGrow: 1, justifyContent: "flex-end" }}
+          <FlashList
+            maintainVisibleContentPosition={{ startRenderingFromBottom: true }}
             data={cart}
             keyExtractor={item => item.productId}
             renderItem={({ item }) => (
