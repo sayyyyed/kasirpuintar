@@ -170,9 +170,6 @@ export default function ProductsScreen() {
     <SafeAreaView className="flex-1 bg-kumo-base">
       <View className="px-6 pt-6 pb-2 flex-row items-end justify-between">
         <View>
-          <Text className="text-sm font-sans-semibold text-kumo-subtle  ">
-            Menu
-          </Text>
           <Text
             className="text-2xl font-sans-semibold text-kumo-default mt-1"
 
@@ -238,7 +235,7 @@ export default function ProductsScreen() {
             return (
               <Pressable
                 key={cat}
-                className={`px-5 py-2.5 rounded-md ${
+                className={`px-5 min-h-12 justify-center rounded-md ${
                   isActive ? "bg-kumo-brand" : "bg-kumo-fill"
                 }`}
                 style={{ minWidth: 64 }}
@@ -305,7 +302,7 @@ export default function ProductsScreen() {
                 </Pressable>
 
                 <Pressable
-                  className="ml-2 w-10 h-10 items-center justify-center"
+                  className="ml-2 w-12 h-12 items-center justify-center"
                   onPress={() => handleDelete(item)}
                 >
                   <Trash2 size={18} color={Colors.gray[400]} strokeWidth={2} />
@@ -357,7 +354,7 @@ export default function ProductsScreen() {
                 {categories.map((c: any) => (
                   <Pressable
                     key={c.id}
-                    className={`px-4 py-2 rounded-md ${
+                    className={`px-4 min-h-12 justify-center rounded-md ${
                       form.categoryId === c.id ? "bg-kumo-brand" : "bg-kumo-fill"
                     }`}
                     onPress={() =>

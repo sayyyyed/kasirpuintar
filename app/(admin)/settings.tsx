@@ -217,9 +217,6 @@ export default function SettingsScreen() {
       <ScrollView className="flex-1" contentContainerClassName="pb-8">
         {/* Header */}
         <View className="px-6 pt-6 pb-4">
-          <Text className="text-sm font-sans-semibold text-kumo-subtle  ">
-            Konfigurasi
-          </Text>
           <Text
             className="text-2xl font-sans-semibold text-kumo-default mt-1"
 
@@ -338,7 +335,7 @@ export default function SettingsScreen() {
                 className="h-12 rounded-md items-center justify-center flex-row gap-2 mt-3 border border-kumo-danger"
                 onPress={handlePurgeOutbox}
               >
-                <Trash2 size={18} color="#EF4444" strokeWidth={2.5} />
+                <Trash2 size={18} color={Colors.kumo.danger} strokeWidth={2.5} />
                 <Text className="text-base font-sans-semibold text-kumo-danger">
                   Bersihkan Outbox ({outboxPending})
                 </Text>
@@ -440,7 +437,7 @@ export default function SettingsScreen() {
             className="h-14 rounded-md items-center justify-center border border-kumo-danger flex-row mb-8"
             onPress={handleLogout}
           >
-            <LogOut size={20} color="#EF4444" strokeWidth={2.5} />
+            <LogOut size={20} color={Colors.kumo.danger} strokeWidth={2.5} />
             <Text className="ml-2 text-base font-sans-semibold text-kumo-danger">
               Keluar
             </Text>

@@ -102,7 +102,7 @@ function Pages() {
             return (
               <Pressable
                 key={tab.key}
-                className="flex-1 items-center justify-center py-2"
+                className="flex-1 min-h-12 items-center justify-center py-2"
                 onPress={() => goTo(i)}
               >
                 <Icon

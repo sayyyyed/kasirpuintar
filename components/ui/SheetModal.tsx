@@ -184,9 +184,8 @@ export default function SheetModal({ visible, title, onClose, children }: Props)
             />
           </View>
 
-          {/* Header */}
+          {/* Drag only from the handle so header actions keep their touches. */}
           <View
-            {...panResponder.panHandlers}
             style={{
               flexDirection: "row",
               alignItems: "center",
@@ -219,8 +218,8 @@ export default function SheetModal({ visible, title, onClose, children }: Props)
                 accessibilityLabel={expanded ? "Perkecil" : "Perbesar"}
                 onPress={() => animateTo(!expandedRef.current)}
                 style={{
-                  width: 40,
-                  height: 40,
+                  width: 48,
+                  height: 48,
                   borderRadius: 12,
                   backgroundColor: Colors.kumo.tint,
                   borderWidth: 1,
@@ -241,8 +240,8 @@ export default function SheetModal({ visible, title, onClose, children }: Props)
                 accessibilityLabel="Tutup"
                 onPress={onClose}
                 style={{
-                  width: 40,
-                  height: 40,
+                  width: 48,
+                  height: 48,
                   borderRadius: 12,
                   backgroundColor: Colors.kumo.tint,
                   borderWidth: 1,

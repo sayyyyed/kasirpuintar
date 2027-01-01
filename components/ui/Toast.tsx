@@ -59,7 +59,7 @@ export function Toast({ visible, message, onDismiss, tone = "info" }: ToastProps
             accessibilityLabel="Tutup notifikasi"
             onPress={onDismiss}
             hitSlop={8}
-            style={{ marginLeft: 12 }}
+            style={{ marginLeft: 8, width: 48, height: 48, alignItems: "center", justifyContent: "center" }}
           >
             <X size={18} color={colors.text} strokeWidth={2.5} />
           </Pressable>

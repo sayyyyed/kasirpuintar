@@ -137,7 +137,7 @@ export default function ReportsSheet({ visible, onClose }: Props) {
           {PRESETS.map((p) => (
             <Pressable
               key={p.key}
-              className={`flex-1 py-2 rounded-md ${
+              className={`flex-1 min-h-12 justify-center rounded-md ${
                 preset === p.key ? "bg-kumo-brand" : "bg-kumo-fill"
               }`}
               onPress={() => setPreset(p.key)}

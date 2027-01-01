@@ -208,9 +208,6 @@ export default function POSScreen() {
         <View className="flex-1">
           <View className="px-4 pt-4 pb-1 flex-row items-center justify-between">
             <View>
-              <Text className="text-sm font-sans-semibold text-kumo-subtle  ">
-                Menu Kasir
-              </Text>
               <Text
                 className="text-2xl font-sans-semibold text-kumo-default mt-0.5"
 

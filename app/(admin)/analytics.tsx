@@ -124,9 +124,6 @@ export default function AnalyticsScreen() {
         {/* Header */}
         <View className="px-6 pt-6 pb-2 flex-row items-end justify-between">
           <View>
-            <Text className="text-sm font-sans-semibold text-kumo-subtle  ">
-              Dashboard Pemilik
-            </Text>
             <Text
               className="text-3xl font-sans-semibold text-kumo-default mt-1"
 

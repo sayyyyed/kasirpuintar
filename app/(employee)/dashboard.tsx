@@ -155,9 +155,6 @@ export default function EmployeeDashboard() {
         {/* Header */}
         <View className="px-6 pt-6 pb-4 flex-row items-end justify-between">
           <View>
-            <Text className="text-sm font-sans-semibold text-kumo-subtle  ">
-              Selamat Datang
-            </Text>
             <Text
               className="text-3xl font-sans-semibold text-kumo-default mt-1"
 
@@ -168,7 +165,7 @@ export default function EmployeeDashboard() {
               {shift ? "Shift Aktif" : "Belum Shift"}
             </Badge>
           </View>
-          <ActionButton variant="ghostDanger" onPress={handleLogout} icon={<LogOut size={20} color={"#EF4444"} />} textClassName="text-kumo-danger">Keluar</ActionButton>
+          <ActionButton variant="ghostDanger" onPress={handleLogout} icon={<LogOut size={20} color={Colors.kumo.danger} />} textClassName="text-kumo-danger">Keluar</ActionButton>
         </View>
 
         {/* Live Clock Display */}
@@ -377,7 +374,7 @@ export default function EmployeeDashboard() {
                 className="h-14 rounded-lg items-center justify-center border border-kumo-danger flex-row"
                 onPress={handleClockOut}
               >
-                <LogOut size={20} color="#EF4444" strokeWidth={2.5} />
+                <LogOut size={20} color={Colors.kumo.danger} strokeWidth={2.5} />
                 <Text className="ml-2 text-base font-sans-semibold text-kumo-danger">
                   Akhiri Shift
                 </Text>

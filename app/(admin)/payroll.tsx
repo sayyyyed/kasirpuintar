@@ -129,9 +129,6 @@ export default function PayrollScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[Colors.primary.DEFAULT]} />}
       >
         <View className="px-6 pt-6 pb-2">
-          <Text className="text-sm font-sans-semibold text-kumo-subtle  ">
-            Keuangan
-          </Text>
           <Text
             className="text-3xl font-sans-semibold text-kumo-default mt-1"
 

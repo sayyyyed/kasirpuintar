@@ -102,9 +102,6 @@ export default function EmployeesScreen() {
     <SafeAreaView className="flex-1 bg-kumo-base">
       <View className="px-6 pt-6 pb-2 flex-row items-end justify-between">
         <View>
-          <Text className="text-sm font-sans-semibold text-kumo-subtle  ">
-            Manajemen
-          </Text>
           <Text
             className="text-2xl font-sans-semibold text-kumo-default mt-1"
 

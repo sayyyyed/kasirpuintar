@@ -164,9 +164,6 @@ export default function InventoryScreen() {
     <View>
       {/* Header */}
       <View className="px-6 pt-6 pb-4">
-        <Text className="text-sm font-sans-semibold text-kumo-subtle  ">
-          Pantau Stok & Kas
-        </Text>
         <Text
           className="text-2xl font-sans-semibold text-kumo-default mt-1"
 
@@ -407,7 +404,7 @@ export default function InventoryScreen() {
               (cat) => (
                 <Pressable
                   key={cat}
-                  className={`px-4 py-2 rounded-md ${
+                  className={`px-4 min-h-12 justify-center rounded-md ${
                     entryCat === cat ? "bg-kumo-brand" : "bg-kumo-fill"
                   }`}
                   onPress={() => setEntryCat(cat)}

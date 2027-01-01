@@ -113,11 +113,10 @@ export default function PrinterSettingsScreen() {
   return (
     <SafeAreaView className="flex-1 bg-kumo-base">
       <View className="px-5 py-4 flex-row items-center border-b border-kumo-line">
-        <Pressable onPress={() => router.back()} className="w-11 h-11 rounded-md bg-kumo-fill items-center justify-center">
+        <Pressable onPress={() => router.back()} className="w-12 h-12 rounded-md bg-kumo-fill items-center justify-center">
           <ArrowLeft size={22} color={Colors.gray[700]} />
         </Pressable>
         <View className="ml-3">
-          <Text className="text-xs font-sans-semibold text-kumo-subtle  ">Konfigurasi</Text>
           <Text className="text-xl font-sans-semibold text-kumo-default">Printer Struk</Text>
         </View>
       </View>
@@ -149,7 +148,7 @@ export default function PrinterSettingsScreen() {
           {settings.printerAddress && (
             <View className="flex-row items-center justify-between mt-3">
               <Text className="text-kumo-inverse font-sans">{settings.printerAddress}</Text>
-              <Pressable onPress={() => select()} className="py-3">
+              <Pressable onPress={() => select()} className="min-h-12 justify-center px-2">
                 <Text className="text-kumo-inverse font-sans-semibold">Hapus pilihan</Text>
               </Pressable>
             </View>
@@ -207,17 +206,17 @@ export default function PrinterSettingsScreen() {
           </View>
           <View className="bg-kumo-fill rounded-lg px-4">
             {[{ key: "showStoreName", label: "Nama toko" }, { key: "showDate", label: "Tanggal dan waktu" }, { key: "showPayment", label: "Detail pembayaran" }].map((item) => (
-              <View key={item.key} className="flex-row items-center justify-between py-4 border-b border-kumo-inverse">
+              <Pressable key={item.key} accessibilityRole="switch" accessibilityState={{ checked: !!settings[item.key as keyof PrinterSettings] }} onPress={() => update({ [item.key]: !settings[item.key as keyof PrinterSettings] })} className="flex-row items-center justify-between py-4 border-b border-kumo-inverse">
                 <Text className="text-base font-sans-semibold text-kumo-default">{item.label}</Text>
-                <Switch
+                <Switch pointerEvents="none"
                   value={settings[item.key as keyof PrinterSettings] as boolean}
                   onValueChange={(value) => update({ [item.key]: value })}
                   trackColor={{ false: Colors.gray[300], true: Colors.primary.DEFAULT }}
                   thumbColor="#FFFFFF"
                 />
-              </View>
+              </Pressable>
             ))}
-            <View className="flex-row items-center justify-between py-4 border-b border-kumo-inverse">
+            <Pressable accessibilityRole="switch" accessibilityState={{ checked: settings.showCashierName }} onPress={() => update({showCashierName: !settings.showCashierName})} className="flex-row items-center justify-between py-4 border-b border-kumo-inverse">
               <View className="flex-row items-center flex-1 mr-3">
                 <View className="w-9 h-9 rounded-lg bg-kumo-info-tint items-center justify-center mr-3">
                   <Users size={18} color={Colors.primary.DEFAULT} strokeWidth={2} />
@@ -231,24 +230,19 @@ export default function PrinterSettingsScreen() {
                   </Text>
                 </View>
               </View>
-              <Switch
+              <Switch pointerEvents="none"
                 value={settings.showCashierName}
-                onValueChange={(showCashierName) => {
-                  const next = { ...settings, showCashierName };
-                  setSettings(next);
-                  savePrinterSettings(next).catch(() => Alert.alert("Gagal menyimpan pengaturan"));
-                }}
                 trackColor={{ false: Colors.gray[300], true: Colors.primary.DEFAULT }}
                 thumbColor="#FFFFFF"
               />
-            </View>
+            </Pressable>
             {settings.printerAddress && (
-              <View className="flex-row items-center py-4 border-b border-kumo-inverse">
+              <Pressable accessibilityRole="switch" accessibilityState={{ checked: !!settings.autoCut }} onPress={() => update({autoCut: !settings.autoCut})} className="flex-row items-center py-4 border-b border-kumo-inverse">
                 <Text className="flex-1 text-sm font-sans text-kumo-default mr-3">
                   Potong otomatis (aktifkan hanya jika printer memiliki pemotong)
                 </Text>
-                <Switch value={!!settings.autoCut} onValueChange={autoCut => update({ autoCut })} />
-              </View>
+                <Switch pointerEvents="none" value={!!settings.autoCut} />
+              </Pressable>
             )}
             <View className="py-4">
               <Text className="text-sm font-sans-semibold text-kumo-default mb-2">Teks penutup</Text>
