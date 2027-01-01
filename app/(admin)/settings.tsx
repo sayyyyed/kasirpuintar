@@ -230,7 +230,7 @@ export default function SettingsScreen() {
                 </View>
               </View>
               <View className="px-3 py-1 bg-kumo-success-tint rounded-full">
-                <Text className="text-xs font-sans-semibold text-kumo-success">Siap</Text>
+                <Text className="text-xs font-sans-semibold text-kumo-success">Bluetooth</Text>
               </View>
             </View>
             <View className="h-12 rounded-md bg-kumo-brand items-center justify-center">

@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { ArrowLeft, Check, Printer, Search, SlidersHorizontal, Users } from "lucide-react-native";
+import { pairedDevices, type PairedDevice } from "@/services/printer/bluetooth";
 import { Colors } from "@/constants/Colors";
 import { useAuth } from "@/hooks/useAuth";
 import { getAppSettings, saveAppSettings, type AppSettings } from "@/services/appSettings";
@@ -42,8 +43,10 @@ export default function PrinterSettingsScreen() {
   const { user } = useAuth();
   const [settings, setSettings] = useState<PrinterSettings | null>(null);
   const [appSettings, setAppSettings] = useState<AppSettings | null>(null);
-  const [searching, setSearching] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [devices, setDevices] = useState<PairedDevice[]>([]);
+  const [action, setAction] = useState("");
+  const busy = !!action;
+  const locked = React.useRef(false);
 
   useEffect(() => {
     if (user && user.role !== "owner") router.replace("/(employee)/pos");
@@ -53,7 +56,7 @@ export default function PrinterSettingsScreen() {
     Promise.all([getPrinterSettings(), getAppSettings()]).then(([printer, app]) => {
       setSettings(printer);
       setAppSettings(app);
-    });
+    }).catch(() => Alert.alert("Gagal membaca pengaturan", "Buka ulang halaman ini."));
   }, []);
 
   if (!settings || !appSettings) return null;
@@ -62,45 +65,49 @@ export default function PrinterSettingsScreen() {
     setSettings((current) => (current ? { ...current, ...next } : current));
   };
 
-  const persist = async () => {
-    setSaving(true);
-    await savePrinterSettings(settings);
-    setSaving(false);
+  const run = async (label: string, task: () => Promise<void>) => {
+    if (locked.current) return;
+    locked.current = true;
+    setAction(label);
+    try {
+      await task();
+    } catch (error) {
+      Alert.alert(label + " gagal", error instanceof Error ? error.message : "Silakan coba lagi.");
+    } finally {
+      locked.current = false;
+      setAction("");
+    }
   };
 
-  const findPrinter = async () => {
-    setSearching(true);
-    await new Promise((resolve) => setTimeout(resolve, 700));
-    const printer = {
-      printerName: "Printer Sistem Android",
-      printerConnected: true,
+  const persist = async (next: PrinterSettings) => {
+    await Promise.all([savePrinterSettings(next), saveAppSettings(appSettings)]);
+  };
+
+  const findPrinter = () => run("Muat perangkat", async () => {
+    setDevices([]);
+    const list = await pairedDevices();
+    setDevices(list);
+    if (!list.length) Alert.alert("Belum ada perangkat", "Pasangkan printer di Pengaturan Bluetooth Android.");
+  });
+
+  const select = (device?: PairedDevice) => run("Simpan printer", async () => {
+    const next = {
+      ...settings,
+      printerName: device?.name,
+      printerAddress: device?.address,
+      autoCut: device && device.address === settings.printerAddress ? settings.autoCut : false,
     };
-    setSearching(false);
-    update(printer);
-    await savePrinterSettings({ ...settings, ...printer });
-    Alert.alert(
-      "Printer ditemukan",
-      "Printer sistem Android siap digunakan. Untuk printer Bluetooth thermal, pastikan perangkat sudah dipasangkan di pengaturan Bluetooth Android."
-    );
-  };
+    await persist(next);
+    setSettings(next);
+    setDevices([]);
+  });
 
-  const sendTestPrint = async () => {
-    await persist();
-    try {
-      await testPrint();
-    } catch (error: any) {
-      Alert.alert("Test print gagal", error?.message || "Printer belum tersedia.");
-    }
-  };
-
-  const sendPreviewPrint = async () => {
-    await persist();
-    try {
-      await printReceipt(SAMPLE_RECEIPT);
-    } catch (error: any) {
-      Alert.alert("Print gagal", error?.message || "Tidak dapat membuka printer.");
-    }
-  };
+  const send = (sample: boolean) => run("Cetak", async () => {
+    await persist(settings);
+    if (sample) await printReceipt({ ...SAMPLE_RECEIPT, createdAt: Date.now() });
+    else await testPrint();
+    Alert.alert("Data terkirim", "Data struk telah dikirim ke printer. Periksa hasil cetaknya.");
+  });
 
   return (
     <SafeAreaView className="flex-1 bg-kumo-base">
@@ -114,7 +121,7 @@ export default function PrinterSettingsScreen() {
         </View>
       </View>
 
-      <ScrollView className="flex-1" contentContainerClassName="px-5 pb-10">
+      <ScrollView pointerEvents={busy ? "none" : "auto"} className="flex-1" contentContainerClassName="px-5 pb-10">
         <View className="bg-kumo-brand rounded-xl p-5 mt-5">
           <View className="flex-row items-center">
             <View className="w-12 h-12 rounded-full bg-kumo-inverse/20 items-center justify-center">
@@ -128,16 +135,34 @@ export default function PrinterSettingsScreen() {
             </View>
             <View className="px-2 py-1 rounded-full bg-kumo-inverse/20">
               <Text className="text-xs font-sans-semibold text-kumo-inverse">
-                {settings.printerConnected ? "Terhubung" : "Belum terhubung"}
+                {settings.printerAddress ? "Tersimpan" : "Belum dipilih"}
               </Text>
             </View>
           </View>
-          <Pressable className="h-12 rounded-md bg-kumo-base items-center justify-center flex-row mt-5" onPress={findPrinter} disabled={searching}>
+          <Pressable className="h-12 rounded-md bg-kumo-base items-center justify-center flex-row mt-5" onPress={findPrinter} disabled={busy}>
             <Search size={18} color={Colors.primary.DEFAULT} strokeWidth={2.5} />
             <Text className="ml-2 text-sm font-sans-semibold text-kumo-brand">
-              {searching ? "Mencari printer..." : "Cari Printer"}
+              {action === "Muat perangkat" ? "Memuat..." : "Muat Perangkat Terpasang"}
             </Text>
           </Pressable>
+          {settings.printerAddress && (
+            <View className="flex-row items-center justify-between mt-3">
+              <Text className="text-kumo-inverse font-sans">{settings.printerAddress}</Text>
+              <Pressable onPress={() => select()} className="py-3">
+                <Text className="text-kumo-inverse font-sans-semibold">Hapus pilihan</Text>
+              </Pressable>
+            </View>
+          )}
+          <Text className="text-xs text-kumo-inverse mt-3">
+            Pasangkan printer di Pengaturan Bluetooth Android. Pilih printer dari daftar perangkat untuk menyimpan atau mengganti pilihan. Koneksi dibuat saat mencetak.
+          </Text>
+          {devices.map(device => (
+            <Pressable key={device.address} onPress={() => select(device)}
+              className="mt-3 p-3 rounded-md bg-kumo-base">
+              <Text className="font-sans-semibold text-kumo-default">{device.name}</Text>
+              <Text className="text-xs text-kumo-subtle">{device.address}</Text>
+            </Pressable>
+          ))}
         </View>
 
         <View className="mt-7">
@@ -148,7 +173,7 @@ export default function PrinterSettingsScreen() {
               className="bg-kumo-control border border-kumo-line rounded-lg px-3 h-12 text-base text-kumo-default font-sans"
               value={appSettings.storeName}
               onChangeText={(storeName) => setAppSettings({ ...appSettings, storeName })}
-              onBlur={() => saveAppSettings(appSettings)}
+              onBlur={() => saveAppSettings(appSettings).catch(() => Alert.alert("Gagal menyimpan nama toko"))}
               placeholder="Nama toko"
             />
           </View>
@@ -210,12 +235,20 @@ export default function PrinterSettingsScreen() {
                 onValueChange={(showCashierName) => {
                   const next = { ...settings, showCashierName };
                   setSettings(next);
-                  savePrinterSettings(next);
+                  savePrinterSettings(next).catch(() => Alert.alert("Gagal menyimpan pengaturan"));
                 }}
                 trackColor={{ false: Colors.gray[300], true: Colors.primary.DEFAULT }}
                 thumbColor="#FFFFFF"
               />
             </View>
+            {settings.printerAddress && (
+              <View className="flex-row items-center py-4 border-b border-kumo-inverse">
+                <Text className="flex-1 text-sm font-sans text-kumo-default mr-3">
+                  Potong otomatis (aktifkan hanya jika printer memiliki pemotong)
+                </Text>
+                <Switch value={!!settings.autoCut} onValueChange={autoCut => update({ autoCut })} />
+              </View>
+            )}
             <View className="py-4">
               <Text className="text-sm font-sans-semibold text-kumo-default mb-2">Teks penutup</Text>
               <TextInput
@@ -249,15 +282,18 @@ export default function PrinterSettingsScreen() {
         </View>
 
         <Text className="text-xs font-sans text-kumo-subtle mt-5">
-          Preview ini menjadi acuan susunan struk yang dikirim ke printer. Pengaturan Legal dari Android Print Spooler tidak digunakan sebagai ukuran desain struk.
+          Contoh tata letak. Lebar cetak {settings.paperWidth === 58 ? 32 : 48} kolom. Hasil dapat berbeda sesuai font printer.
         </Text>
-        <Pressable className={`h-14 rounded-md items-center justify-center mt-5 ${saving ? "bg-kumo-fill" : "bg-kumo-brand"}`} onPress={persist} disabled={saving}>
-          <Text className="text-base font-sans-semibold text-kumo-inverse">{saving ? "Menyimpan..." : "Simpan Pengaturan"}</Text>
+        <Pressable className={`h-14 rounded-md items-center justify-center mt-5 ${busy ? "bg-kumo-fill" : "bg-kumo-brand"}`} onPress={() => run("Simpan", async () => {
+          await persist(settings);
+          Alert.alert("Pengaturan tersimpan");
+        })} disabled={busy}>
+          <Text className="text-base font-sans-semibold text-kumo-inverse">{busy ? action + "..." : "Simpan Pengaturan"}</Text>
         </Pressable>
-        <Pressable className="h-14 rounded-md items-center justify-center mt-3 border border-kumo-success" onPress={sendTestPrint}>
+        <Pressable className="h-14 rounded-md items-center justify-center mt-3 border border-kumo-success" onPress={() => send(false)} disabled={busy}>
           <Text className="text-base font-sans-semibold text-kumo-success">Test Print</Text>
         </Pressable>
-        <Pressable className="h-14 rounded-md items-center justify-center mt-3 border border-kumo-brand" onPress={sendPreviewPrint}>
+        <Pressable className="h-14 rounded-md items-center justify-center mt-3 border border-kumo-brand" onPress={() => send(true)} disabled={busy}>
           <Text className="text-base font-sans-semibold text-kumo-brand">Cetak Preview</Text>
         </Pressable>
       </ScrollView>
