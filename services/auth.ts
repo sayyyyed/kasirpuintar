@@ -15,7 +15,7 @@ async function ensurePinAvailable(pin: string, excludeUserId?: string) {
   const users = await database.get("users").query(
     Q.where("pin_hash", Q.eq(pinHash)),
     Q.where("active", Q.eq(true)),
-    Q.where("deleted_at", Q.eq(null)),
+    Q.or(Q.where("deleted_at", Q.eq(null)), Q.where("deleted_at", 0)),
   ).fetch();
   if ((users as any[]).some((user) => user.id !== excludeUserId)) {
     throw new Error("PIN sudah dipakai oleh karyawan lain");
@@ -33,7 +33,7 @@ export async function signInWithPin(pin: string) {
         .query(
           Q.where("pin_hash", Q.eq(hashedPin)),
           Q.where("active", Q.eq(true)),
-          Q.where("deleted_at", Q.eq(null))
+          Q.or(Q.where("deleted_at", Q.eq(null)), Q.where("deleted_at", 0))
         )
         .fetch();
 
@@ -287,7 +287,7 @@ export async function getEmployees() {
     .get("users")
     .query(
       Q.where("active", Q.eq(true)),
-      Q.where("deleted_at", Q.eq(null))
+      Q.or(Q.where("deleted_at", Q.eq(null)), Q.where("deleted_at", 0))
     )
     .fetch();
   return (records as any[]).filter((r: any) => r.active && !r.deletedAt);

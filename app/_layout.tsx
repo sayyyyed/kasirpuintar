@@ -1,3 +1,4 @@
+import { AuthProvider } from "@/hooks/useAuth";
 import {
   Outfit_400Regular,
   Outfit_500Medium,
@@ -60,6 +61,7 @@ export default function RootLayout() {
   }
 
   return (
+    <AuthProvider>
     <PayrollProvider>
       <StatusBar style="dark" backgroundColor="#FAFAFA" />
       <Stack screenOptions={{ headerShown: false }}>
@@ -71,5 +73,6 @@ export default function RootLayout() {
         <Stack.Screen name="+not-found" />
       </Stack>
     </PayrollProvider>
+    </AuthProvider>
   );
 }

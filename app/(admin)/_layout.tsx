@@ -1,3 +1,5 @@
+import { Redirect } from "expo-router";
+import { useAuth } from "@/hooks/useAuth";
 import React, { useRef, useState, useMemo } from "react";
 import { View, Text, Pressable, Animated } from "react-native";
 import PagerView from "@/components/PagerView";
@@ -28,6 +30,13 @@ const TABS = [
 const PAGE_COUNT = TABS.length;
 
 export default function AdminLayout() {
+  const { user, isLoading } = useAuth();
+  if (isLoading) return null;
+  if (user?.role !== "owner") return <Redirect href="/" />;
+  return <Pages key={user.id} />;
+}
+
+function Pages() {
   const pagerRef = useRef<any>(null);
   const insets = useSafeAreaInsets();
   const [page, setPage] = useState(0);

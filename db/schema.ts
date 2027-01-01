@@ -3,7 +3,7 @@ import { appSchema, tableSchema } from "@nozbe/watermelondb";
 const syncColumns = [
   { name: "created_at", type: "number" },
   { name: "updated_at", type: "number" },
-  { name: "deleted_at", type: "number" },
+  { name: "deleted_at", type: "number", isOptional: true },
 ] as const;
 
 export const schema = appSchema({
@@ -72,7 +72,7 @@ export const schema = appSchema({
         { name: "change", type: "number" },
         { name: "created_at", type: "number", isIndexed: true },
         { name: "updated_at", type: "number" },
-        { name: "deleted_at", type: "number" },
+        { name: "deleted_at", type: "number", isOptional: true },
       ],
     }),
     tableSchema({
@@ -99,7 +99,7 @@ export const schema = appSchema({
         { name: "note", type: "string", isOptional: true },
         { name: "created_at", type: "number", isIndexed: true },
         { name: "updated_at", type: "number" },
-        { name: "deleted_at", type: "number" },
+        { name: "deleted_at", type: "number", isOptional: true },
       ],
     }),
     tableSchema({

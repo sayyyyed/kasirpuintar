@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import { createContext, createElement, useContext, type ReactNode, useEffect, useRef, useState, useCallback } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase } from "@/services/supabase";
 import { signInWithPin } from "@/services/auth";
@@ -19,39 +19,38 @@ function redirectFor(user: AuthUser | null): string | null {
   return null;
 }
 
-export function useAuth() {
+function useSession() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const userRef = useRef<AuthUser | null>(null);
 
   useEffect(() => {
-    userRef.current = user;
-  }, [user]);
-
-  useEffect(() => {
-    checkPersistedSession();
-
-    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
-      // Token/Session expired → otomatis logout
-      if (event === "SIGNED_OUT" || (!session && userRef.current)) {
-        setUser(null);
-        AsyncStorage.removeItem(SESSION_KEY);
-      }
-    });
-    return () => listener.subscription.unsubscribe();
-  }, []);
-
-  const checkPersistedSession = async () => {
-    try {
+    let alive = true;
+    let revision = 0;
+    const hydrate = async () => {
       const saved = await AsyncStorage.getItem(SESSION_KEY);
-      if (saved) {
-        setUser(JSON.parse(saved));
+      if (!saved) return;
+      const profile: AuthUser = JSON.parse(saved);
+      if (!profile.id || !profile.name || !redirectFor(profile)) return;
+      if (profile.role === "owner") {
+        const { data } = await supabase.auth.getSession();
+        if (data.session?.user.id !== profile.id) return;
       }
-    } catch {
-    } finally {
-      setIsLoading(false);
-    }
-  };
+      if (alive && !revision) {
+        userRef.current = profile;
+        setUser(profile);
+      }
+    };
+    const { data: listener } = supabase.auth.onAuthStateChange(event => {
+      if (event !== "SIGNED_OUT" || userRef.current?.role !== "owner") return;
+      revision++;
+      userRef.current = null;
+      setUser(null);
+      void AsyncStorage.removeItem(SESSION_KEY);
+    });
+    hydrate().catch(() => {}).finally(() => { if (alive) setIsLoading(false); });
+    return () => { alive = false; listener.subscription.unsubscribe(); };
+  }, []);
 
   const login = useCallback(async (pin: string) => {
     const { data, error } = await signInWithPin(pin);
@@ -73,21 +72,37 @@ export function useAuth() {
 
     const sessionData = { ...data.user };
     await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(sessionData));
+    userRef.current = sessionData;
     setUser(sessionData);
     return { error: null, redirectPath: redirectFor(sessionData) };
   }, []);
 
   const signOut = useCallback(async () => {
-    if (userRef.current?.role === "owner") {
+    const current = userRef.current;
+    userRef.current = null;
+    if (current?.role === "owner") {
       try {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: "local" });
       } catch {}
     }
     setUser(null);
-    await AsyncStorage.removeItem(SESSION_KEY);
+    await AsyncStorage.multiRemove([SESSION_KEY, "cart_items_v1"]);
   }, []);
 
   const redirectPath = redirectFor(user);
 
   return { user, isLoading, login, signOut, redirectPath };
+}
+
+const AuthContext = createContext<ReturnType<typeof useSession> | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const session = useSession();
+  return createElement(AuthContext.Provider, { value: session }, children);
+}
+
+export function useAuth() {
+  const session = useContext(AuthContext);
+  if (!session) throw new Error("AuthProvider diperlukan");
+  return session;
 }

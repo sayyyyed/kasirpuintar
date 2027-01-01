@@ -5,6 +5,7 @@ import {
   ActivityIndicator,
   Pressable,
   TextInput as RNTextInput,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
@@ -57,7 +58,7 @@ export default function LoginScreen() {
     submittingRef.current = true;
     setErrorMsg("");
     setIsLoading(true);
-    const { error, redirectPath: target } = await login(pin);
+    const { error, redirectPath: target } = await login(pin).catch(() => ({ error: new Error("Login gagal. Silakan coba lagi."), redirectPath: null }));
     setIsLoading(false);
     if (error) {
       setErrorMsg(error.message || "PIN salah");
@@ -66,6 +67,10 @@ export default function LoginScreen() {
       submittingRef.current = false;
       setTimeout(() => inputRef.current?.focus(), 100);
     } else if (target) {
+      inputRef.current?.blur();
+      Keyboard.dismiss();
+      setRawInput("");
+      setDigits(Array(BOX_COUNT).fill(""));
       router.replace(target as any);
     }
   };
