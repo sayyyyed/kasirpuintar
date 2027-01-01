@@ -1,3 +1,4 @@
+import { formatCurrency as fmt } from "@/utils/currency";
 import React, { useEffect, useState } from "react";
 import {
   View,
@@ -20,7 +21,6 @@ import { sanitizeCurrency } from "@/utils/currency";
 import { Q } from "@nozbe/watermelondb";
 import Button from "@/components/ui/Button";
 
-const fmt = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
 
 type Employee = {
   id: string;

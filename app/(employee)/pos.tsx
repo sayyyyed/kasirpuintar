@@ -1,3 +1,4 @@
+import { formatCurrency as fmt } from "@/utils/currency";
 import Button from "@/components/ui/Button";
 import { FlatList } from "react-native";
 import ProductAvatar from "@/components/ui/ProductAvatar";
@@ -41,7 +42,6 @@ import { pullChanges } from "@/services/sync";
 import { sanitizeCurrency } from "@/utils/currency";
 import { printReceipt, type ReceiptInput } from "@/services/printer";
 
-const fmt = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
 
 const PAY_METHODS = [
   { key: "cash", label: "Tunai", icon: Banknote },

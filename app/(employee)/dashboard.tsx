@@ -1,3 +1,4 @@
+import { formatCurrency as fmt } from "@/utils/currency";
 import { useCart } from "@/hooks/useCart";
 import { Button as ActionButton } from "@/components/ui/Button";
 import React, { useEffect, useMemo, useState } from "react";
@@ -33,7 +34,6 @@ import { clockIn, clockOut } from "@/services/repositories/shiftRepository";
 import { getTransactionsByShift } from "@/services/repositories/transactionRepository";
 import { database } from "@/db";
 
-const fmt = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
 
 export default function EmployeeDashboard() {
   const router = useRouter();

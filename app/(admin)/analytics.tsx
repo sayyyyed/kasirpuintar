@@ -1,3 +1,4 @@
+import { formatCurrency as fmt } from "@/utils/currency";
 import BestSellers from "@/components/admin/BestSellers";
 import ActiveShifts from "@/components/admin/ActiveShifts";
 import { syncAll } from "@/services/sync";
@@ -30,7 +31,6 @@ const fmtShort = (n: number) => {
   return String(n);
 };
 
-const fmt = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
 
 function startOfDay(offset = 0) {
   const d = new Date();
@@ -221,7 +221,7 @@ export default function AnalyticsScreen() {
               {weekly.map((d, i) => (
                 <View key={i} className="items-center flex-1">
                   <Text className="text-[10px] font-sans-semibold text-kumo-subtle mb-1">
-                    {d.total > 0 ? fmtShort(d.total) : ""}
+                    {d.total > 0 ? "Rp " + fmtShort(d.total) : ""}
                   </Text>
                   <View
                     className="w-8 rounded-t-md"

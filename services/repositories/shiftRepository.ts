@@ -1,3 +1,4 @@
+import { sanitizeCurrency } from "@/utils/currency";
 import { supabase } from "../supabase";
 import { getSyncSettings, syncAllDetailed } from "../sync";
 import { database } from "@/db";
@@ -19,7 +20,7 @@ export async function clockIn(input: ShiftInput) {
     user_id: input.userId,
     clock_in_at: now,
     clock_out_at: null,
-    opening_cash: input.openingCash,
+    opening_cash: sanitizeCurrency(input.openingCash),
     closing_cash: null,
     sales_total: 0,
     expense_total: 0,
@@ -49,7 +50,7 @@ export async function clockOut(shiftId: string, closingCash: number) {
     closed_by: (shift as any).userId,
     close_source: "employee",
     clock_out_at: now,
-    closing_cash: closingCash,
+    closing_cash: sanitizeCurrency(closingCash),
     status: "closed",
     updated_at: now,
   };

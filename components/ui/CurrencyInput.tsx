@@ -44,8 +44,9 @@ export function CurrencyInput({
           isFocused ? "bg-kumo-control border border-kumo-brand" : "bg-kumo-control border border-kumo-line"
         }`}
       >
+        <Text className="text-base font-sans-semibold text-kumo-default mr-2">Rp</Text>
         <TextInput
-          className="flex-1 h-10 text-sm text-kumo-default font-sans"
+          className="flex-1 h-12 text-base text-kumo-default font-sans"
           placeholderTextColor="#B5B5B5"
           keyboardType="number-pad"
           value={displayValue}
@@ -59,6 +60,7 @@ export function CurrencyInput({
             props.onBlur?.(e);
           }}
           {...props}
+          placeholder={props.placeholder ? formatRupiah(props.placeholder) || "0" : "0"}
         />
       </View>
       {error && (

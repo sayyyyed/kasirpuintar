@@ -1,3 +1,4 @@
+import { formatCurrency as fmt } from "@/utils/currency";
 import ShiftHistory from "@/components/ShiftHistory";
 import ActionButton from "@/components/ui/Button";
 import React, { useEffect, useState } from "react";
@@ -26,7 +27,6 @@ import { sanitizeCurrency } from "@/utils/currency";
 import { Input } from "@/components/ui/Input";
 import { updateEmployeePin } from "@/services/auth";
 
-const fmt = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
 
 interface Props {
   visible: boolean;
@@ -132,7 +132,7 @@ export default function EmployeeDetail({ visible, employee, onClose, onUpdate }:
 
   const handleMarkPaid = async () => {
     if (!lastPending) return;
-    Alert.alert("Konfirmasi", `Tandai gaji Rp ${fmt(lastPending.grossPay)} sebagai sudah dibayar?`, [
+    Alert.alert("Konfirmasi", `Tandai gaji ${fmt(lastPending.grossPay)} sebagai sudah dibayar?`, [
       { text: "Batal", style: "cancel" },
       {
         text: "Ya, Sudah Dibayar",

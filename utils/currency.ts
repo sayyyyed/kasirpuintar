@@ -8,5 +8,6 @@ export function sanitizeCurrency(value: unknown): number {
 }
 
 export function formatCurrency(value: unknown): string {
-  return `Rp ${sanitizeCurrency(value).toLocaleString("id-ID")}`;
+  const amount = typeof value === "number" && Number.isFinite(value) ? Math.round(value) : sanitizeCurrency(value);
+  return "Rp " + amount.toLocaleString("id-ID");
 }

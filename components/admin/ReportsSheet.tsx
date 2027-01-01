@@ -1,3 +1,4 @@
+import { formatCurrency as fmt } from "@/utils/currency";
 import React, { useEffect, useState, useCallback } from "react";
 import {
   View,
@@ -18,7 +19,6 @@ import { Colors } from "@/constants/Colors";
 import { database } from "@/db";
 import SheetModal from "@/components/ui/SheetModal";
 
-const fmt = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
 
 type RangePreset = "today" | "week" | "month" | "lastMonth";
 

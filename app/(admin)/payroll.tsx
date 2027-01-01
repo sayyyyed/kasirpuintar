@@ -1,3 +1,4 @@
+import { formatCurrency as fmt } from "@/utils/currency";
 import React, { useEffect, useState, useCallback } from "react";
 import {
   View,
@@ -23,7 +24,6 @@ import { getPayrollPeriods, createPayrollPeriod, markPayrollPaid } from "@/servi
 import { usePayrollSettings } from "@/hooks/usePayrollSettings";
 import EmployeeDetail from "@/components/admin/EmployeeDetail";
 
-const fmt = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
 
 function monthRange() {
   const now = new Date();

@@ -1,3 +1,4 @@
+import { formatCurrency as fmt } from "@/utils/currency";
 import ProductAvatar from "@/components/ui/ProductAvatar";
 import React, { useEffect, useState, useMemo } from "react";
 import {
@@ -32,7 +33,6 @@ import SheetModal from "@/components/ui/SheetModal";
 import { CurrencyInput } from "@/components/ui/CurrencyInput";
 import { sanitizeCurrency } from "@/utils/currency";
 
-const fmt = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
 
 type ProductForm = {
   name: string;

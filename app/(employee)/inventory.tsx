@@ -1,3 +1,4 @@
+import { formatCurrency as fmt } from "@/utils/currency";
 import React, { useEffect, useMemo, useState } from "react";
 import { View, Text, Pressable, TextInput, Alert, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -26,7 +27,6 @@ import { updateShiftTotals } from "@/services/repositories/shiftRepository";
 import { pullChanges } from "@/services/sync";
 import { sanitizeCurrency } from "@/utils/currency";
 
-const fmt = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
 
 const INCOME_CATS = ["Modal", "Piutang", "Bonus", "Lainnya"];
 const EXPENSE_CATS = ["Operasional", "Belanja", "Pribadi", "Lainnya"];
