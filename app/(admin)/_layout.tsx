@@ -32,7 +32,7 @@ const PAGE_COUNT = TABS.length;
 export default function AdminLayout() {
   const { user, isLoading } = useAuth();
   if (isLoading) return null;
-  if (user?.role !== "owner") return <Redirect href="/" />;
+  if (user?.role !== "owner") return <Redirect href={user ? "/" : "/(auth)/login"} />;
   return <Pages key={user.id} />;
 }
 

@@ -186,7 +186,6 @@ export default function SettingsScreen() {
 
   const handleLogout = useCallback(async () => {
     await signOut();
-    router.replace("/(auth)/login");
   }, []);
 
   const handlePurgeOutbox = useCallback(() => {

@@ -39,7 +39,7 @@ const SAMPLE_RECEIPT = {
 
 export default function PrinterSettingsScreen() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
   const [settings, setSettings] = useState<PrinterSettings | null>(null);
   const [appSettings, setAppSettings] = useState<AppSettings | null>(null);
   const [devices, setDevices] = useState<PairedDevice[]>([]);
@@ -48,8 +48,8 @@ export default function PrinterSettingsScreen() {
   const locked = React.useRef(false);
 
   useEffect(() => {
-    if (user && user.role !== "owner") router.replace("/(employee)/pos");
-  }, [router, user]);
+    if (!isLoading && user?.role !== "owner") router.replace("/");
+  }, [router, user, isLoading]);
 
   useEffect(() => {
     Promise.all([getPrinterSettings(), getAppSettings()]).then(([printer, app]) => {
@@ -58,7 +58,7 @@ export default function PrinterSettingsScreen() {
     }).catch(() => Alert.alert("Gagal membaca pengaturan", "Buka ulang halaman ini."));
   }, []);
 
-  if (!settings || !appSettings) return null;
+  if (user?.role !== "owner" || !settings || !appSettings) return null;
 
   const update = (next: Partial<PrinterSettings>) => {
     setSettings((current) => (current ? { ...current, ...next } : current));

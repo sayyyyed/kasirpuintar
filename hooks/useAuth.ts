@@ -1,7 +1,7 @@
 import { createContext, createElement, useContext, type ReactNode, useEffect, useRef, useState, useCallback } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { supabase } from "@/services/supabase";
-import { signInWithPin } from "@/services/auth";
+import { currentCashier, signInWithPin } from "@/services/auth";
 import { syncAllDetailed } from "@/services/sync";
 
 export type AuthUser = {
@@ -24,26 +24,32 @@ function useSession() {
   const [isLoading, setIsLoading] = useState(true);
   const userRef = useRef<AuthUser | null>(null);
 
+  const generation = useRef(0);
   useEffect(() => {
     let alive = true;
-    let revision = 0;
+    const revision = generation.current;
     const hydrate = async () => {
       const saved = await AsyncStorage.getItem(SESSION_KEY);
       if (!saved) return;
-      const profile: AuthUser = JSON.parse(saved);
+      let profile: AuthUser = JSON.parse(saved);
       if (!profile.id || !profile.name || !redirectFor(profile)) return;
       if (profile.role === "owner") {
         const { data } = await supabase.auth.getSession();
         if (data.session?.user.id !== profile.id) return;
       }
-      if (alive && !revision) {
+      if (profile.role === "cashier") {
+        const cashier = await currentCashier(profile.id);
+        if (!cashier) return;
+        profile = cashier;
+      }
+      if (alive && revision === generation.current) {
         userRef.current = profile;
         setUser(profile);
       }
     };
     const { data: listener } = supabase.auth.onAuthStateChange(event => {
       if (event !== "SIGNED_OUT" || userRef.current?.role !== "owner") return;
-      revision++;
+      generation.current++;
       userRef.current = null;
       setUser(null);
       void AsyncStorage.removeItem(SESSION_KEY);
@@ -53,6 +59,7 @@ function useSession() {
   }, []);
 
   const login = useCallback(async (pin: string) => {
+    const revision = ++generation.current;
     const { data, error } = await signInWithPin(pin);
     if (error || !data?.user) {
       return { error };
@@ -70,7 +77,12 @@ function useSession() {
       };
     }
 
-    const sessionData = { ...data.user };
+    const sessionData = data.user.role === "cashier"
+      ? await currentCashier(data.user.id, pin)
+      : data.user;
+    if (!sessionData || revision !== generation.current) {
+      return { error: new Error("Akun atau PIN berubah. Silakan masuk kembali.") };
+    }
     await AsyncStorage.setItem(SESSION_KEY, JSON.stringify(sessionData));
     userRef.current = sessionData;
     setUser(sessionData);
@@ -78,6 +90,7 @@ function useSession() {
   }, []);
 
   const signOut = useCallback(async () => {
+    generation.current++;
     const current = userRef.current;
     userRef.current = null;
     if (current?.role === "owner") {
@@ -85,8 +98,8 @@ function useSession() {
         await supabase.auth.signOut({ scope: "local" });
       } catch {}
     }
+    await AsyncStorage.multiRemove([SESSION_KEY, "cart_items_v1", "cart_items_v2:" + current?.id]);
     setUser(null);
-    await AsyncStorage.multiRemove([SESSION_KEY, "cart_items_v1"]);
   }, []);
 
   const redirectPath = redirectFor(user);

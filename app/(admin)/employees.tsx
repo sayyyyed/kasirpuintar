@@ -174,7 +174,7 @@ export default function EmployeesScreen() {
                 <Text className="text-base font-sans-semibold text-kumo-default">
                   {item.name}
                 </Text>
-                <View className="flex-row items-center gap-3 mt-0.5">
+                <View className="flex-row flex-wrap items-center gap-2 mt-0.5">
                   <Text className="text-xs font-sans text-kumo-subtle">
                     {item.email}
                   </Text>

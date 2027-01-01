@@ -21,7 +21,6 @@ import {
   Clock,
   Banknote,
 } from "lucide-react-native";
-import { useRouter } from "expo-router";
 import { Card } from "@/components/ui/Card";
 import { IconCircle } from "@/components/ui/IconCircle";
 import { Badge } from "@/components/ui/Badge";
@@ -31,12 +30,11 @@ import { useShift } from "@/hooks/useShift";
 import { usePayrollSettings } from "@/hooks/usePayrollSettings";
 import { useEmployeeTab } from "@/hooks/useEmployeeTab";
 import { clockIn, clockOut } from "@/services/repositories/shiftRepository";
-import { getTransactionsByShift } from "@/services/repositories/transactionRepository";
+import { Q } from "@nozbe/watermelondb";
 import { database } from "@/db";
 
 
 export default function EmployeeDashboard() {
-  const router = useRouter();
   const { goTo } = useEmployeeTab();
   const { user, signOut } = useAuth();
   const { shift, formattedTime, elapsed } = useShift();
@@ -78,24 +76,25 @@ export default function EmployeeDashboard() {
     });
   }, [currentTime]);
 
-  const loadTodayTxns = async () => {
-    if (!shift?.id) return;
-    const txns = await getTransactionsByShift(shift.id);
-    setTodayTxns(txns || []);
-  };
-
   useEffect(() => {
-    loadTodayTxns();
-    const interval = setInterval(loadTodayTxns, 10000);
-    return () => clearInterval(interval);
+    setTodayTxns([]);
+    if (!shift?.id) return;
+    const sub = database.get("transactions").query(Q.where("shift_id",shift.id))
+      .observeWithColumns(["total"]).subscribe(rows => setTodayTxns([...rows]));
+    return () => sub.unsubscribe();
   }, [shift?.id]);
 
   const todayRevenue = txnsToTotal(todayTxns);
   const todayCount = todayTxns.length;
-  const todayItems = todayTxns.reduce(
-    (sum, t) => sum + (t.items?.length || 0),
-    0
-  );
+  const [todayItems, setTodayItems] = useState(0);
+  useEffect(() => {
+    if (!todayTxns.length) { setTodayItems(0); return; }
+    const ids = todayTxns.map(t => t.id);
+    const sub = database.get<import("@/db/models").TransactionItem>("transaction_items")
+      .query(Q.where("transaction_id", Q.oneOf(ids)))
+      .observeWithColumns(["qty"]).subscribe(items => setTodayItems(items.reduce((n,i) => n + i.qty,0)));
+    return () => sub.unsubscribe();
+  }, [todayTxns]);
 
   const handleClockIn = async () => {
     if (!user) return;
@@ -138,7 +137,6 @@ export default function EmployeeDashboard() {
   const logout = async () => {
     clearCart();
     await signOut();
-    router.replace("/(auth)/login");
   };
 
   const handleLogout = () => {
@@ -154,7 +152,7 @@ export default function EmployeeDashboard() {
       <ScrollView className="flex-1" contentContainerClassName="pb-8">
         {/* Header */}
         <View className="px-6 pt-6 pb-4 flex-row items-end justify-between">
-          <View>
+          <View className="flex-1 mr-2 items-start">
             <Text
               className="text-3xl font-sans-semibold text-kumo-default mt-1"
 

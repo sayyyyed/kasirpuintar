@@ -29,8 +29,8 @@ const TABS = [
 export default function EmployeeLayout() {
   const { user, isLoading } = useAuth();
   if (isLoading) return null;
-  if (user?.role !== "cashier") return <Redirect href="/" />;
-  return <ShiftProvider key={user.id}><CartProvider userId={user.id}><Pages /></CartProvider></ShiftProvider>;
+  if (user?.role !== "cashier") return <Redirect href={user ? "/" : "/(auth)/login"} />;
+  return <ShiftProvider key={user.id} userId={user.id}><CartProvider userId={user.id}><Pages /></CartProvider></ShiftProvider>;
 }
 
 function Pages() {

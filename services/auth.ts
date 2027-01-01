@@ -23,6 +23,13 @@ async function ensurePinAvailable(pin: string, excludeUserId?: string) {
   return pinHash;
 }
 
+export async function currentCashier(id: string, pin?: string) {
+  const user = await database.get<import("@/db/models").User>("users").find(id).catch(() => null);
+  if (!user || !user.active || user.deletedAt?.getTime() || user.role !== "cashier" || !user.name) return null;
+  if (pin && user.pinHash !== await hashPin(pin)) return null;
+  return { id, role: user.role, name: user.name, email: user.email };
+}
+
 export async function signInWithPin(pin: string) {
   const hashedPin = await hashPin(pin);
 

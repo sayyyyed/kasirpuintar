@@ -1,7 +1,6 @@
 import { createContext, createElement, useContext, type ReactNode } from "react";
 import { ActivityIndicator, View } from "react-native";
 import Button from "@/components/ui/Button";
-import { useAuth } from "./useAuth";
 import type { Shift } from "@/db/models";
 import { useEffect, useMemo, useState } from "react";
 import { Q } from "@nozbe/watermelondb";
@@ -55,9 +54,8 @@ function useActiveShift(userId: string) {
 
 const Context = createContext<ReturnType<typeof useActiveShift> | null>(null);
 
-export function ShiftProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
-  const value = useActiveShift(user!.id);
+export function ShiftProvider({ children, userId }: { children: ReactNode; userId: string }) {
+  const value = useActiveShift(userId);
   if (value.state !== "ready") {
     return createElement(View, { style: { flex: 1, alignItems: "center", justifyContent: "center" } },
       value.state === "error"

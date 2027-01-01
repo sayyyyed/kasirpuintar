@@ -62,17 +62,17 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-    <PayrollProvider>
-      <StatusBar style="dark" backgroundColor="#FAFAFA" />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="(auth)" />
-        <Stack.Screen name="(employee)" />
-        <Stack.Screen name="(admin)" />
-        <Stack.Screen name="printer-settings" />
-        <Stack.Screen name="+not-found" />
-      </Stack>
-    </PayrollProvider>
+      <PayrollProvider>
+        <StatusBar style="dark" backgroundColor="#FAFAFA" />
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="(auth)" />
+          <Stack.Screen name="(employee)" />
+          <Stack.Screen name="(admin)" />
+          <Stack.Screen name="printer-settings" />
+          <Stack.Screen name="+not-found" />
+        </Stack>
+      </PayrollProvider>
     </AuthProvider>
   );
 }
