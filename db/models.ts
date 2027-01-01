@@ -66,6 +66,9 @@ export class Shift extends Model {
   @field("sales_total") salesTotal!: number;
   @field("expense_total") expenseTotal!: number;
   @field("status") status!: ShiftStatus;
+  @field("closed_by") closedBy?: string;
+  @field("close_reason") closeReason?: string;
+  @field("close_source") closeSource?: string;
   @readonly @date("created_at") createdAt!: Date;
   @date("updated_at") updatedAt!: Date;
   @date("deleted_at") deletedAt?: Date;
@@ -93,6 +96,8 @@ export class TransactionItem extends Model {
   @field("transaction_id") transactionId!: string;
   @field("product_id") productId!: string;
   @field("product_name") productName!: string;
+  @field("category_id") categoryId?: string;
+  @field("category_name") categoryName?: string;
   @field("price") price!: number;
   @field("cogs") cogs!: number;
   @field("qty") qty!: number;

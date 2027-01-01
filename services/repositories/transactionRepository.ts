@@ -1,4 +1,4 @@
-import type { Shift } from "@/db/models";
+import type { Shift, Product, Category } from "@/db/models";
 import { database } from "@/db";
 import * as Crypto from "expo-crypto";
 import { enqueueMutation } from "./helpers";
@@ -70,7 +70,10 @@ export async function createTransaction(input: TransactionInput) {
       Object.assign(t._raw, transactionPayload);
     });
 
+    const categories = new Map((await database.get<Category>("categories").query().fetch())
+      .map(c => [c.id, c.name]));
     for (const item of items) {
+      const product = await database.get<Product>("products").find(item.productId).catch(() => null);
       const itemId = Crypto.randomUUID();
       const itemSubtotal = item.price * item.qty;
 
@@ -79,6 +82,8 @@ export async function createTransaction(input: TransactionInput) {
         transaction_id: id,
         product_id: item.productId,
         product_name: item.productName,
+        category_id: product?.categoryId || null,
+        category_name: categories.get(product?.categoryId ?? "") ?? null,
         price: item.price,
         cogs: item.cogs,
         qty: item.qty,
@@ -95,10 +100,10 @@ export async function createTransaction(input: TransactionInput) {
     }
   });
 
+  await enqueueMutation("transactions", id, "upsert", transactionPayload);
   for (const m of outbox) {
     await enqueueMutation(m.table, m.id, "upsert", m.payload);
   }
-  await enqueueMutation("transactions", id, "upsert", transactionPayload);
   // Reuse the normalized values written above, even after the cart is cleared.
   return {
     transactionId: id,

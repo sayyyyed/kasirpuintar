@@ -44,6 +44,8 @@ export async function clockOut(shiftId: string, closingCash: number) {
   const now = Date.now();
 
   const updates: Record<string, unknown> = {
+    closed_by: (shift as any).userId,
+    close_source: "employee",
     clock_out_at: now,
     closing_cash: closingCash,
     status: "closed",
@@ -51,6 +53,7 @@ export async function clockOut(shiftId: string, closingCash: number) {
   };
 
   await database.write(async () => {
+    if ((shift as any).status !== "open") throw new Error("Shift sudah berakhir.");
     await shift.update((s: any) => {
       Object.assign(s._raw, updates);
     });

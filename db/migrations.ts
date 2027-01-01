@@ -101,5 +101,19 @@ export const migrations = schemaMigrations({
         }),
       ],
     },
+    {
+      toVersion: 8,
+      steps: [
+        addColumns({ table: "shifts", columns: [
+          { name: "closed_by", type: "string", isOptional: true },
+          { name: "close_reason", type: "string", isOptional: true },
+          { name: "close_source", type: "string", isOptional: true },
+        ] }),
+        addColumns({ table: "transaction_items", columns: [
+          { name: "category_id", type: "string", isOptional: true },
+          { name: "category_name", type: "string", isOptional: true },
+        ] }),
+      ],
+    },
   ],
 });

@@ -7,7 +7,7 @@ const syncColumns = [
 ] as const;
 
 export const schema = appSchema({
-  version: 7,
+  version: 8,
   tables: [
     tableSchema({
       name: "users",
@@ -56,6 +56,9 @@ export const schema = appSchema({
         { name: "sales_total", type: "number" },
         { name: "expense_total", type: "number" },
         { name: "status", type: "string" },
+        { name: "closed_by", type: "string", isOptional: true },
+        { name: "close_reason", type: "string", isOptional: true },
+        { name: "close_source", type: "string", isOptional: true },
         ...syncColumns,
       ],
     }),
@@ -81,6 +84,8 @@ export const schema = appSchema({
         { name: "transaction_id", type: "string", isIndexed: true },
         { name: "product_id", type: "string", isIndexed: true },
         { name: "product_name", type: "string" },
+        { name: "category_id", type: "string", isOptional: true },
+        { name: "category_name", type: "string", isOptional: true },
         { name: "price", type: "number" },
         { name: "cogs", type: "number" },
         { name: "qty", type: "number" },
