@@ -1,3 +1,4 @@
+import { formatTime, formatDateTime } from "@/utils/time";
 import React, { useEffect, useState } from "react";
 import { Alert, ScrollView, Text, View } from "react-native";
 import { Q } from "@nozbe/watermelondb";
@@ -24,7 +25,7 @@ function ActiveRow({ shift, name, open }: {shift: Shift; name: string; open: (en
       <Text className="flex-1 font-sans-semibold text-lg text-kumo-default">{name}</Text>
       <ShiftStatus shift={shift} />
     </View>
-    <Text className="font-sans text-kumo-default">Mulai {shift.clockInAt.toLocaleTimeString("id-ID", {hour:"2-digit",minute:"2-digit"})} · {duration(shift)} · {count} transaksi</Text>
+    <Text className="font-sans text-kumo-default">Mulai {formatTime(shift.clockInAt)} · {duration(shift)} · {count} transaksi</Text>
     {Date.now() - shift.clockInAt.getTime() >= warningHours*3600000 &&
       <Text className="font-sans-semibold text-kumo-warning">Shift sudah berjalan {warningHours} jam atau lebih</Text>}
     <View className="flex-row flex-wrap gap-2">
@@ -76,7 +77,7 @@ export default function ActiveShifts({ onCount }: {onCount:(n:number)=>void}) {
     <SheetModal visible={!!shift} title={(closing ? "Akhiri shift " : "Shift ") + (names.get(shift?.userId || "") || "staf")}
       onClose={() => {if (!busy) select("");}}>
       {shift && (closing ? <ScrollView>
-        <Text className="font-sans text-kumo-default mb-2">Mulai {shift.clockInAt.toLocaleString("id-ID")} · {duration(shift)} · {count} transaksi. Pilih alasan untuk menutup shift sekarang.</Text>
+        <Text className="font-sans text-kumo-default mb-2">Mulai {formatDateTime(shift.clockInAt)} · {duration(shift)} · {count} transaksi. Pilih alasan untuk menutup shift sekarang.</Text>
         {reasons.map(r => <Button className="mb-2" key={r} variant={r===reason?"primary":"outline"} onPress={() => setReason(r)}>{r}</Button>)}
         <View className="flex-row gap-2 flex-wrap">
           <Button variant="outline" disabled={busy} onPress={() => select("")}>Batal</Button>

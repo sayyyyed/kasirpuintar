@@ -1,3 +1,4 @@
+import { formatTime, formatDateTime } from "@/utils/time";
 import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { FlashList, useRecyclingState } from "@shopify/flash-list";
@@ -34,7 +35,7 @@ function Sale({ sale }: { sale: Transaction }) {
   }, [sale.id]);
   return <View className="border-b border-kumo-line py-4 gap-2">
     <Text className="text-base font-sans-semibold text-kumo-default">
-      {sale.createdAt.toLocaleString("id-ID")} · {methods[sale.paymentMethod] || sale.paymentMethod}
+      {formatDateTime(sale.createdAt)} · {methods[sale.paymentMethod] || sale.paymentMethod}
     </Text>
     {items.map(i => <View key={i.id} className="flex-row gap-2">
       <Text className="font-sans flex-1 text-kumo-default">{i.productName} · {i.qty} × {fmt(i.price)}</Text>
@@ -62,7 +63,7 @@ export function ShiftSales({ shift }: { shift: Shift }) {
     <FlashList data={sales} keyExtractor={s => s.id} renderItem={({ item }) => <Sale sale={item} />}
     ListHeaderComponent={<View className="gap-2 py-3 items-start">
       <ShiftStatus shift={shift} />
-      <Text className="font-sans text-kumo-default">{shift.clockInAt.toLocaleString("id-ID")} – {shift.clockOutAt?.toLocaleString("id-ID") || "sekarang"} · {duration(shift)}</Text>
+      <Text className="font-sans text-kumo-default">{formatDateTime(shift.clockInAt)} – {shift.clockOutAt?.toLocaleString("id-ID") || "sekarang"} · {duration(shift)}</Text>
       {!!closer && <Text className="font-sans text-kumo-default">Ditutup oleh {closer}</Text>}
       {!!shift.closeReason && <Text className="font-sans text-kumo-default">Alasan · {shift.closeReason}</Text>}
       <Text className="text-lg font-sans-semibold text-kumo-default">{sales.length} transaksi · {fmt(sales.reduce((n,t) => n+t.total,0))}</Text>
@@ -124,7 +125,7 @@ export default function ShiftHistory({ userId }: { userId: string }) {
           <Text className="text-base font-sans-semibold text-kumo-default">{s.clockInAt.toLocaleDateString("id-ID")}</Text>
           <ShiftStatus shift={s} />
         </View>
-        <Text className="font-sans text-kumo-default">{s.clockInAt.toLocaleTimeString("id-ID")} – {s.clockOutAt?.toLocaleTimeString("id-ID") || "sekarang"} · {duration(s)}</Text>
+        <Text className="font-sans text-kumo-default">{formatTime(s.clockInAt)} – {s.clockOutAt ? formatTime(s.clockOutAt) : "sekarang"} · {duration(s)}</Text>
         <Text className="text-lg font-sans-semibold text-kumo-brand">{counts.get(s.id) || 0} transaksi · {fmt(s.salesTotal)}</Text>
         {enabled && rate > 0 && !!s.clockOutAt && <Text className="font-sans text-kumo-subtle">Upah {fmt(Math.round(rate * (s.clockOutAt.getTime()-s.clockInAt.getTime())/3600000))}</Text>}
       </Pressable>} />

@@ -1,3 +1,4 @@
+import { formatTime } from "@/utils/time";
 import { formatCurrency as fmt } from "@/utils/currency";
 import ShiftHistory from "@/components/ShiftHistory";
 import ActionButton from "@/components/ui/Button";
@@ -383,7 +384,7 @@ export default function EmployeeDetail({ visible, employee, onClose, onUpdate }:
                         {sh.clockInAt?.toLocaleDateString?.("id-ID", { weekday: "long", day: "numeric", month: "short" })}
                       </Text>
                       <Text className="text-xs font-sans text-kumo-subtle mt-0.5">
-                        {sh.clockInAt?.toLocaleTimeString?.("id-ID", { hour: "2-digit", minute: "2-digit" })} – {closed ? sh.clockOutAt?.toLocaleTimeString?.("id-ID", { hour: "2-digit", minute: "2-digit" }) : "sekarang"}
+                        {formatTime(sh.clockInAt)} – {closed ? sh.clockOutAt ? formatTime(sh.clockOutAt) : "--:--" : "sekarang"}
                       </Text>
                       {closed && (
                         <Text className="text-[10px] font-sans text-kumo-subtle mt-0.5">

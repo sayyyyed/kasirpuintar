@@ -1,3 +1,4 @@
+import { formatTime } from "@/utils/time";
 import { formatCurrency as fmt } from "@/utils/currency";
 import React, { useEffect, useState, useCallback } from "react";
 import {
@@ -240,10 +241,7 @@ export default function ReportsSheet({ visible, onClose }: Props) {
                         </Text>
                         <Text className="text-[10px] font-sans text-kumo-subtle">
                           {t.createdAt
-                            ? t.createdAt.toLocaleTimeString("id-ID", {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })
+                            ? formatTime(t.createdAt)
                             : "--:--"}
                         </Text>
                       </View>

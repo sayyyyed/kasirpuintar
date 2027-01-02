@@ -1,3 +1,4 @@
+import { formatTime } from "@/utils/time";
 import { formatCurrency as fmt } from "@/utils/currency";
 import { useCart } from "@/hooks/useCart";
 import { Button as ActionButton } from "@/components/ui/Button";
@@ -69,11 +70,7 @@ export default function EmployeeDashboard() {
   }, [currentTime]);
 
   const formattedClock = useMemo(() => {
-    return currentTime.toLocaleTimeString("id-ID", {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    });
+    return formatTime(currentTime, true);
   }, [currentTime]);
 
   useEffect(() => {
@@ -236,10 +233,7 @@ export default function EmployeeDashboard() {
                 <Text className="text-sm font-sans text-kumo-inverse opacity-60 mt-2">
                   Mulai pukul{" "}
                   {shift?.clockInAt
-                    ? shift.clockInAt.toLocaleTimeString("id-ID", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })
+                    ? formatTime(shift.clockInAt)
                     : "--:--"}{" "}
                   WIB
                 </Text>

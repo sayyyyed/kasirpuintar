@@ -1,3 +1,4 @@
+import { formatTime } from "@/utils/time";
 import { formatCurrency as fmt } from "@/utils/currency";
 import React, { useEffect, useMemo, useState } from "react";
 import { View, Text, Pressable, TextInput, Alert, ScrollView } from "react-native";
@@ -306,10 +307,7 @@ export default function InventoryScreen() {
                   <Text className="text-xs font-sans text-kumo-subtle mt-0.5">
                     {e.category} ·{" "}
                     {e.createdAt
-                      ? e.createdAt.toLocaleTimeString("id-ID", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })
+                      ? formatTime(e.createdAt)
                       : "--:--"}
                   </Text>
                 </View>

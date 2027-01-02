@@ -262,7 +262,7 @@ export default function PrinterSettingsScreen() {
             <View className="bg-kumo-base p-4 shadow-kumo" style={{ width: settings.paperWidth === 58 ? 220 : 290 }}>
               {settings.showStoreName && <Text className="text-center font-sans-semibold text-kumo-default">{appSettings.storeName}</Text>}
               {settings.showCashierName && <Text className="font-sans text-center text-[10px] text-kumo-subtle mt-1">Kasir: {SAMPLE_RECEIPT.employeeName}</Text>}
-              {settings.showDate && <Text className="font-sans text-center text-[10px] text-kumo-subtle mt-1">06/10/2026 12.00</Text>}
+              {settings.showDate && <Text className="font-sans text-center text-[10px] text-kumo-subtle mt-1">06/10/2026 12:00</Text>}
               <View className="border-t border-dashed border-kumo-line my-2" />
               <Text className="font-sans text-xs text-kumo-default">Contoh Produk</Text>
               <View className="flex-row justify-between"><Text className="font-sans text-[10px] text-kumo-subtle">2 x Rp 10.000</Text><Text className="font-sans text-[10px] text-kumo-default">Rp 20.000</Text></View>
