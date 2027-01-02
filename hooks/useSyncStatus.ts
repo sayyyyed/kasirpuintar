@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/utils/time";
 import { useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import NetInfo from "@react-native-community/netinfo";
@@ -43,7 +44,7 @@ export function useSyncStatus() {
   }, []);
 
   const lastSyncFormatted = lastSync
-    ? new Date(lastSync).toLocaleString("id-ID")
+    ? formatDateTime(new Date(lastSync))
     : "Belum pernah";
 
   return { isOnline: isOnline && !offline, lastSyncFormatted, outboxPending };
