@@ -3,7 +3,7 @@ import { Colors } from "@/constants/Colors";
 import { formatTime, formatDateTime } from "@/utils/time";
 import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
-import { FlashList, useRecyclingState } from "@shopify/flash-list";
+import { FlashList } from "@shopify/flash-list";
 import { Q } from "@nozbe/watermelondb";
 import { database } from "@/db";
 import type { Shift, Transaction, TransactionItem, User } from "@/db/models";
@@ -38,17 +38,64 @@ function Row({ label, value, strong = false }: { label: string; value: string; s
   </View>;
 }
 
-function Sale({ sale, expanded, toggle, showDate }: {
-  sale: Transaction; expanded: boolean; toggle: () => void; showDate: boolean;
-}) {
-  const [items, setItems] = useRecyclingState<TransactionItem[]>([], [sale.id]);
+// Keep the summary lightweight even when there are many sales in a shift.
+function useItemCounts(shiftId: string) {
+  const [counts, setCounts] = useState(new Map<string, number>());
+  useEffect(() => {
+    let version = 0;
+    const refresh = async () => {
+      const request = ++version;
+      try {
+        const rows = await database.get<TransactionItem>("transaction_items").query(
+          Q.unsafeSqlQuery(
+            `SELECT i.transaction_id, SUM(i.qty) AS quantity
+             FROM transactions t JOIN transaction_items i ON i.transaction_id = t.id
+             WHERE t.shift_id = ? AND t._status != 'deleted' AND i._status != 'deleted'
+               AND COALESCE(t.deleted_at, 0) = 0 AND COALESCE(i.deleted_at, 0) = 0
+             GROUP BY i.transaction_id`, [shiftId]
+          )
+        ).unsafeFetchRaw();
+        if (request === version) setCounts(new Map(rows.map(row => [row.transaction_id, row.quantity])));
+      } catch {
+        // The transaction remains accessible without its optional item count.
+        if (request === version) setCounts(new Map());
+      }
+    };
+    const unsubscribe = database.experimentalSubscribe(["transactions", "transaction_items"], refresh);
+    void refresh();
+    return () => { version++; unsubscribe(); };
+  }, [shiftId]);
+  return counts;
+}
+
+function SaleDetails({ sale }: { sale: Transaction }) {
+  const [items, setItems] = useState<TransactionItem[] | null>(null);
   useEffect(() => {
     const sub = database.get<TransactionItem>("transaction_items").query(
       Q.where("transaction_id", sale.id), live()
     ).observe().subscribe(setItems);
     return () => sub.unsubscribe();
   }, [sale.id]);
-  const count = items.reduce((sum, item) => sum + item.qty, 0);
+  return <View className="mx-4 py-4 gap-3 border-t border-kumo-line">
+      {!items ? <Text className="font-sans text-kumo-subtle">Memuat rincian…</Text> : !items.length ? (
+        <Text className="font-sans text-kumo-subtle">Rincian produk belum tersedia.</Text>
+      ) : items.map(item => <View key={item.id}>
+        <Text className="font-sans-medium text-base text-kumo-default">{item.productName}</Text>
+        <Row label={item.qty + " × " + fmt(item.price)} value={fmt(item.subtotal)} />
+      </View>)}
+      <View className="border-t border-kumo-line pt-3 gap-2">
+        {sale.discount > 0 && <Row label="Diskon" value={"−" + fmt(sale.discount)} />}
+        <Row label="Total" value={fmt(sale.total)} strong />
+        <Row label="Dibayar" value={fmt(sale.paid)} />
+        <Row label="Kembalian" value={fmt(sale.change)} />
+      </View>
+    </View>;
+}
+
+function Sale({ sale, expanded, toggle, showDate, count }: {
+  count?: number;
+  sale: Transaction; expanded: boolean; toggle: () => void; showDate: boolean;
+}) {
   const Arrow = expanded ? ChevronUp : ChevronDown;
   return <View className="mb-3 rounded-lg border border-kumo-line overflow-hidden">
     <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={toggle}
@@ -66,24 +113,14 @@ function Sale({ sale, expanded, toggle, showDate }: {
       </View>
       <Arrow size={20} color={Colors.gray[600]} />
     </Pressable>
-    {expanded && <View className="mx-4 py-4 gap-3 border-t border-kumo-line">
-      {items.map(item => <View key={item.id}>
-        <Text className="font-sans-medium text-base text-kumo-default">{item.productName}</Text>
-        <Row label={item.qty + " × " + fmt(item.price)} value={fmt(item.subtotal)} />
-      </View>)}
-      <View className="border-t border-kumo-line pt-3 gap-2">
-        {sale.discount > 0 && <Row label="Diskon" value={"−" + fmt(sale.discount)} />}
-        <Row label="Total" value={fmt(sale.total)} strong />
-        <Row label="Dibayar" value={fmt(sale.paid)} />
-        <Row label="Kembalian" value={fmt(sale.change)} />
-      </View>
-    </View>}
+    {expanded && <SaleDetails key={sale.id} sale={sale} />}
   </View>;
 }
 
 export function ShiftSales({ shift }: { shift: Shift }) {
   const { height } = useWindowDimensions();
   const [sales, setSales] = useState<Transaction[]>([]);
+  const counts = useItemCounts(shift.id);
   const [expanded, setExpanded] = useState("");
   const [closer, setCloser] = useState("");
   useEffect(() => {
@@ -95,8 +132,8 @@ export function ShiftSales({ shift }: { shift: Shift }) {
     return () => sub.unsubscribe();
   }, [shift.id, shift.closedBy, shift.closeSource]);
   return <View style={{ height, flexShrink: 1 }}>
-    <FlashList data={sales} extraData={expanded} keyExtractor={s => s.id}
-      renderItem={({ item }) => <Sale sale={item} expanded={item.id === expanded}
+    <FlashList data={sales} extraData={{ expanded, counts }} keyExtractor={s => s.id}
+      renderItem={({ item }) => <Sale sale={item} count={counts.get(item.id)} expanded={item.id === expanded}
         showDate={item.createdAt.toDateString() !== shift.clockInAt.toDateString()}
         toggle={() => setExpanded(current => current === item.id ? "" : item.id)} />}
       ListEmptyComponent={<Text className="font-sans text-kumo-subtle py-4">Belum ada transaksi.</Text>}
