@@ -153,14 +153,14 @@ export default function PrinterSettingsScreen() {
               </Pressable>
             </View>
           )}
-          <Text className="text-xs text-kumo-inverse mt-3">
+          <Text className="font-sans text-xs text-kumo-inverse mt-3">
             Pasangkan printer di Pengaturan Bluetooth Android. Pilih printer dari daftar perangkat untuk menyimpan atau mengganti pilihan. Koneksi dibuat saat mencetak.
           </Text>
           {devices.map(device => (
             <Pressable key={device.address} onPress={() => select(device)}
               className="mt-3 p-3 rounded-md bg-kumo-base">
               <Text className="font-sans-semibold text-kumo-default">{device.name}</Text>
-              <Text className="text-xs text-kumo-subtle">{device.address}</Text>
+              <Text className="font-sans text-xs text-kumo-subtle">{device.address}</Text>
             </Pressable>
           ))}
         </View>
@@ -261,17 +261,17 @@ export default function PrinterSettingsScreen() {
           <View className="bg-kumo-tint rounded-lg p-4 items-center">
             <View className="bg-kumo-base p-4 shadow-kumo" style={{ width: settings.paperWidth === 58 ? 220 : 290 }}>
               {settings.showStoreName && <Text className="text-center font-sans-semibold text-kumo-default">{appSettings.storeName}</Text>}
-              {settings.showCashierName && <Text className="text-center text-[10px] text-kumo-subtle mt-1">Kasir: {SAMPLE_RECEIPT.employeeName}</Text>}
-              {settings.showDate && <Text className="text-center text-[10px] text-kumo-subtle mt-1">06/10/2026 12.00</Text>}
+              {settings.showCashierName && <Text className="font-sans text-center text-[10px] text-kumo-subtle mt-1">Kasir: {SAMPLE_RECEIPT.employeeName}</Text>}
+              {settings.showDate && <Text className="font-sans text-center text-[10px] text-kumo-subtle mt-1">06/10/2026 12.00</Text>}
               <View className="border-t border-dashed border-kumo-line my-2" />
-              <Text className="text-xs text-kumo-default">Contoh Produk</Text>
-              <View className="flex-row justify-between"><Text className="text-[10px] text-kumo-subtle">2 x Rp 10.000</Text><Text className="text-[10px] text-kumo-default">Rp 20.000</Text></View>
-              <Text className="text-xs text-kumo-default mt-2">Minuman</Text>
-              <View className="flex-row justify-between"><Text className="text-[10px] text-kumo-subtle">1 x Rp 5.000</Text><Text className="text-[10px] text-kumo-default">Rp 5.000</Text></View>
+              <Text className="font-sans text-xs text-kumo-default">Contoh Produk</Text>
+              <View className="flex-row justify-between"><Text className="font-sans text-[10px] text-kumo-subtle">2 x Rp 10.000</Text><Text className="font-sans text-[10px] text-kumo-default">Rp 20.000</Text></View>
+              <Text className="font-sans text-xs text-kumo-default mt-2">Minuman</Text>
+              <View className="flex-row justify-between"><Text className="font-sans text-[10px] text-kumo-subtle">1 x Rp 5.000</Text><Text className="font-sans text-[10px] text-kumo-default">Rp 5.000</Text></View>
               <View className="border-t border-dashed border-kumo-line my-2" />
               <View className="flex-row justify-between"><Text className="text-xs font-sans-semibold">TOTAL</Text><Text className="text-xs font-sans-semibold">Rp 25.000</Text></View>
-              {settings.showPayment && <Text className="text-[10px] text-kumo-subtle mt-1">Tunai · Rp 30.000</Text>}
-              <Text className="text-center text-[10px] text-kumo-subtle mt-3">{settings.footerText || " "}</Text>
+              {settings.showPayment && <Text className="font-sans text-[10px] text-kumo-subtle mt-1">Tunai · Rp 30.000</Text>}
+              <Text className="font-sans text-center text-[10px] text-kumo-subtle mt-3">{settings.footerText || " "}</Text>
             </View>
           </View>
         </View>

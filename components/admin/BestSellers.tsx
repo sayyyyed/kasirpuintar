@@ -67,13 +67,13 @@ export default function BestSellers() {
         <Button key={id} variant={id === category ? "primary" : "outline"}
           onPress={() => {select(id);show(false);}}>{label}</Button>)}
     </ScrollView>
-    {!ranked.length && <Text className="text-kumo-subtle">Belum ada penjualan untuk pilihan ini.</Text>}
+    {!ranked.length && <Text className="font-sans text-kumo-subtle">Belum ada penjualan untuk pilihan ini.</Text>}
     {ranked.slice(0,expanded ? ranked.length : 5).map((p,i) => <View key={p.id} className="flex-row items-center py-3 gap-3 border-b border-kumo-line">
       <Text className="font-sans-semibold text-kumo-default">{i+1}</Text>
       <ProductAvatar compact name={p.name} uri={products.get(p.id)?.imageUrl} />
       <View className="flex-1 gap-1">
         <Text className="text-base font-sans-semibold text-kumo-default">{p.name}</Text>
-        <Text className="text-kumo-default">{p.qty} terjual · {formatCurrency(p.total)}</Text>
+        <Text className="font-sans text-kumo-default">{p.qty} terjual · {formatCurrency(p.total)}</Text>
         <View className="h-1 bg-kumo-fill rounded-full">
           <View className="h-1 bg-kumo-brand rounded-full" style={{width: 100*p.qty/Math.max(1,ranked[0].qty)+"%" as `${number}%`}} />
         </View>

@@ -373,7 +373,7 @@ export default function ProductsScreen() {
                   </Pressable>
                 ))}
                 {categories.length === 0 && (
-                  <Text className="text-sm text-kumo-subtle">
+                  <Text className="font-sans text-sm text-kumo-subtle">
                     Belum ada kategori. Buat dulu di bawah.
                   </Text>
                 )}

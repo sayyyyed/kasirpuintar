@@ -50,7 +50,7 @@ export function Toast({ visible, message, onDismiss, tone = "info" }: ToastProps
           elevation: 2,
         }}
       >
-        <Text style={{ flex: 1, color: colors.text, fontWeight: "600" }}>
+        <Text className="font-sans-semibold" style={{ flex: 1, color: colors.text }}>
           {message}
         </Text>
         {onDismiss && (

@@ -37,12 +37,12 @@ function Sale({ sale }: { sale: Transaction }) {
       {sale.createdAt.toLocaleString("id-ID")} · {methods[sale.paymentMethod] || sale.paymentMethod}
     </Text>
     {items.map(i => <View key={i.id} className="flex-row gap-2">
-      <Text className="flex-1 text-kumo-default">{i.productName} · {i.qty} × {fmt(i.price)}</Text>
+      <Text className="font-sans flex-1 text-kumo-default">{i.productName} · {i.qty} × {fmt(i.price)}</Text>
       <Text className="font-sans-medium text-kumo-default">{fmt(i.subtotal)}</Text>
     </View>)}
-    {sale.discount > 0 && <Text>Diskon {fmt(sale.discount)}</Text>}
+    {sale.discount > 0 && <Text className="font-sans text-kumo-default">Diskon {fmt(sale.discount)}</Text>}
     <Text className="text-base font-sans-semibold text-kumo-brand">Total {fmt(sale.total)}</Text>
-    <Text className="text-kumo-subtle">Dibayar {fmt(sale.paid)} · Kembali {fmt(sale.change)}</Text>
+    <Text className="font-sans text-kumo-subtle">Dibayar {fmt(sale.paid)} · Kembali {fmt(sale.change)}</Text>
   </View>;
 }
 
@@ -62,9 +62,9 @@ export function ShiftSales({ shift }: { shift: Shift }) {
     <FlashList data={sales} keyExtractor={s => s.id} renderItem={({ item }) => <Sale sale={item} />}
     ListHeaderComponent={<View className="gap-2 py-3 items-start">
       <ShiftStatus shift={shift} />
-      <Text className="text-kumo-default">{shift.clockInAt.toLocaleString("id-ID")} – {shift.clockOutAt?.toLocaleString("id-ID") || "sekarang"} · {duration(shift)}</Text>
-      {!!closer && <Text className="text-kumo-default">Ditutup oleh {closer}</Text>}
-      {!!shift.closeReason && <Text className="text-kumo-default">Alasan · {shift.closeReason}</Text>}
+      <Text className="font-sans text-kumo-default">{shift.clockInAt.toLocaleString("id-ID")} – {shift.clockOutAt?.toLocaleString("id-ID") || "sekarang"} · {duration(shift)}</Text>
+      {!!closer && <Text className="font-sans text-kumo-default">Ditutup oleh {closer}</Text>}
+      {!!shift.closeReason && <Text className="font-sans text-kumo-default">Alasan · {shift.closeReason}</Text>}
       <Text className="text-lg font-sans-semibold text-kumo-default">{sales.length} transaksi · {fmt(sales.reduce((n,t) => n+t.total,0))}</Text>
     </View>} />
   </View>;
@@ -117,16 +117,16 @@ export default function ShiftHistory({ userId }: { userId: string }) {
   return <View style={{ height, flexShrink: 1 }}>
     <PeriodFilter value={period} onChange={setPeriod} />
     <FlashList data={rows.filter(s => s.clockInAt.getTime() >= start)} keyExtractor={s => s.id}
-      ListEmptyComponent={<Text className="py-6 text-kumo-subtle">Belum ada shift pada periode ini.</Text>}
+      ListEmptyComponent={<Text className="font-sans py-6 text-kumo-subtle">Belum ada shift pada periode ini.</Text>}
       renderItem={({item:s}) => <Pressable accessibilityRole="button" onPress={() => select(s.id)}
         className="border border-kumo-line rounded-lg p-4 mb-3 gap-2 active:bg-kumo-fill">
         <View className="flex-row flex-wrap items-center justify-between gap-2">
           <Text className="text-base font-sans-semibold text-kumo-default">{s.clockInAt.toLocaleDateString("id-ID")}</Text>
           <ShiftStatus shift={s} />
         </View>
-        <Text className="text-kumo-default">{s.clockInAt.toLocaleTimeString("id-ID")} – {s.clockOutAt?.toLocaleTimeString("id-ID") || "sekarang"} · {duration(s)}</Text>
+        <Text className="font-sans text-kumo-default">{s.clockInAt.toLocaleTimeString("id-ID")} – {s.clockOutAt?.toLocaleTimeString("id-ID") || "sekarang"} · {duration(s)}</Text>
         <Text className="text-lg font-sans-semibold text-kumo-brand">{counts.get(s.id) || 0} transaksi · {fmt(s.salesTotal)}</Text>
-        {enabled && rate > 0 && !!s.clockOutAt && <Text className="text-kumo-subtle">Upah {fmt(Math.round(rate * (s.clockOutAt.getTime()-s.clockInAt.getTime())/3600000))}</Text>}
+        {enabled && rate > 0 && !!s.clockOutAt && <Text className="font-sans text-kumo-subtle">Upah {fmt(Math.round(rate * (s.clockOutAt.getTime()-s.clockInAt.getTime())/3600000))}</Text>}
       </Pressable>} />
   </View>;
 }
