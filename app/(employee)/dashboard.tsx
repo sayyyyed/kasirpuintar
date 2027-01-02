@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { formatTime } from "@/utils/time";
 import { formatCurrency as fmt } from "@/utils/currency";
 import { useCart } from "@/hooks/useCart";
@@ -17,6 +18,7 @@ import {
   ShoppingCart,
   TrendingUp,
   LogOut,
+  Printer,
   ChevronRight,
   Play,
   Clock,
@@ -36,6 +38,7 @@ import { database } from "@/db";
 
 
 export default function EmployeeDashboard() {
+  const router = useRouter();
   const { goTo } = useEmployeeTab();
   const { user, signOut } = useAuth();
   const { shift, formattedTime, elapsed } = useShift();
@@ -148,8 +151,8 @@ export default function EmployeeDashboard() {
     <SafeAreaView className="flex-1 bg-kumo-base">
       <ScrollView className="flex-1" contentContainerClassName="pb-8">
         {/* Header */}
-        <View className="px-6 pt-6 pb-4 flex-row items-end justify-between">
-          <View className="flex-1 mr-2 items-start">
+        <View className="px-6 pt-6 pb-4 flex-row flex-wrap items-center justify-between gap-y-3">
+          <View className="grow min-w-32 mr-2 items-start">
             <Text
               className="text-3xl font-sans-semibold text-kumo-default mt-1"
 
@@ -160,7 +163,13 @@ export default function EmployeeDashboard() {
               {shift ? "Shift Aktif" : "Belum Shift"}
             </Badge>
           </View>
-          <ActionButton variant="ghostDanger" onPress={handleLogout} icon={<LogOut size={20} color={Colors.kumo.danger} />} textClassName="text-kumo-danger">Keluar</ActionButton>
+          <View className="flex-row items-center gap-2 flex-wrap">
+            <ActionButton variant="outline" onPress={() => router.push("/printer-settings")}
+              icon={<Printer size={20} color={Colors.primary.DEFAULT} />}>
+              Printer
+            </ActionButton>
+            <ActionButton variant="ghostDanger" onPress={handleLogout} icon={<LogOut size={20} color={Colors.kumo.danger} />} textClassName="text-kumo-danger">Keluar</ActionButton>
+          </View>
         </View>
 
         {/* Live Clock Display */}

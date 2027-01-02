@@ -44,21 +44,24 @@ export default function PrinterSettingsScreen() {
   const [appSettings, setAppSettings] = useState<AppSettings | null>(null);
   const [devices, setDevices] = useState<PairedDevice[]>([]);
   const [action, setAction] = useState("");
+  const owner = user?.role === "owner";
+  const allowed = owner || user?.role === "cashier";
   const busy = !!action;
   const locked = React.useRef(false);
 
   useEffect(() => {
-    if (!isLoading && user?.role !== "owner") router.replace("/");
-  }, [router, user, isLoading]);
+    if (!isLoading && !allowed) router.replace("/");
+  }, [router, allowed, isLoading]);
 
   useEffect(() => {
-    Promise.all([getPrinterSettings(), getAppSettings()]).then(([printer, app]) => {
+    if (!allowed || isLoading) return;
+    Promise.all([getPrinterSettings(), owner ? getAppSettings() : null]).then(([printer, app]) => {
       setSettings(printer);
       setAppSettings(app);
     }).catch(() => Alert.alert("Gagal membaca pengaturan", "Buka ulang halaman ini."));
-  }, []);
+  }, [allowed, owner, isLoading]);
 
-  if (user?.role !== "owner" || !settings || !appSettings) return null;
+  if (isLoading || !allowed || !settings || (owner && !appSettings)) return null;
 
   const update = (next: Partial<PrinterSettings>) => {
     setSettings((current) => (current ? { ...current, ...next } : current));
@@ -79,6 +82,18 @@ export default function PrinterSettingsScreen() {
   };
 
   const persist = async (next: PrinterSettings) => {
+    if (!owner) {
+      const current = await getPrinterSettings();
+      return savePrinterSettings({
+        ...current,
+        printerName: next.printerName,
+        printerAddress: next.printerAddress,
+        paperWidth: next.paperWidth,
+        // A different printer may not have a cutter.
+        autoCut: current.printerAddress === next.printerAddress && !!current.autoCut,
+      });
+    }
+    if (!appSettings) return;
     const storeName = appSettings.storeName.trim();
     if (!storeName) throw new Error("Nama toko harus diisi.");
     await Promise.all([savePrinterSettings(next), saveAppSettings({ ...appSettings, storeName })]);
@@ -165,6 +180,7 @@ export default function PrinterSettingsScreen() {
           ))}
         </View>
 
+        {owner && appSettings && <>
         <View className="mt-7">
           <Text className="text-sm font-sans-semibold text-kumo-subtle mb-3">Identitas Toko</Text>
           <View className="bg-kumo-base border border-kumo-hairline rounded-lg p-4">
@@ -178,7 +194,7 @@ export default function PrinterSettingsScreen() {
             />
           </View>
         </View>
-
+        </>}
         <View className="mt-7">
           <Text className="text-sm font-sans-semibold text-kumo-subtle   mb-3">Ukuran Kertas</Text>
           <View className="flex-row gap-3">
@@ -199,6 +215,7 @@ export default function PrinterSettingsScreen() {
           </View>
         </View>
 
+        {owner && appSettings && <>
         <View className="mt-7">
           <View className="flex-row items-center mb-3">
             <SlidersHorizontal size={17} color={Colors.gray[600]} />
@@ -279,18 +296,21 @@ export default function PrinterSettingsScreen() {
         <Text className="text-xs font-sans text-kumo-subtle mt-5">
           Contoh tata letak. Lebar cetak {settings.paperWidth === 58 ? 32 : 48} kolom. Hasil dapat berbeda sesuai font printer.
         </Text>
+        </>}
         <Pressable className={`h-14 rounded-md items-center justify-center mt-5 ${busy ? "bg-kumo-fill" : "bg-kumo-brand"}`} onPress={() => run("Simpan", async () => {
           await persist(settings);
           Alert.alert("Pengaturan tersimpan");
         })} disabled={busy}>
           <Text className="text-base font-sans-semibold text-kumo-inverse">{busy ? action + "..." : "Simpan Pengaturan"}</Text>
         </Pressable>
+        {owner && <>
         <Pressable className="h-14 rounded-md items-center justify-center mt-3 border border-kumo-success" onPress={() => send(false)} disabled={busy}>
           <Text className="text-base font-sans-semibold text-kumo-success">Test Print</Text>
         </Pressable>
         <Pressable className="h-14 rounded-md items-center justify-center mt-3 border border-kumo-brand" onPress={() => send(true)} disabled={busy}>
           <Text className="text-base font-sans-semibold text-kumo-brand">Cetak Preview</Text>
         </Pressable>
+        </>}
       </ScrollView>
     </SafeAreaView>
   );
