@@ -1,3 +1,5 @@
+import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react-native";
+import { Colors } from "@/constants/Colors";
 import { formatTime, formatDateTime } from "@/utils/time";
 import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
@@ -25,7 +27,20 @@ export function duration(shift: Shift) {
 const methods: Record<string, string> = { cash: "Tunai", qris: "QRIS", transfer: "Transfer" };
 const live = () => Q.or(Q.where("deleted_at", null), Q.where("deleted_at", 0));
 
-function Sale({ sale }: { sale: Transaction }) {
+function day(date: Date) {
+  return date.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+}
+
+function Row({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+  return <View className="flex-row flex-wrap justify-between gap-2">
+    <Text className="font-sans text-base text-kumo-subtle">{label}</Text>
+    <Text className={strong ? "font-sans-semibold text-lg text-kumo-brand" : "font-sans-medium text-base text-kumo-default"}>{value}</Text>
+  </View>;
+}
+
+function Sale({ sale, expanded, toggle, showDate }: {
+  sale: Transaction; expanded: boolean; toggle: () => void; showDate: boolean;
+}) {
   const [items, setItems] = useRecyclingState<TransactionItem[]>([], [sale.id]);
   useEffect(() => {
     const sub = database.get<TransactionItem>("transaction_items").query(
@@ -33,41 +48,82 @@ function Sale({ sale }: { sale: Transaction }) {
     ).observe().subscribe(setItems);
     return () => sub.unsubscribe();
   }, [sale.id]);
-  return <View className="border-b border-kumo-line py-4 gap-2">
-    <Text className="text-base font-sans-semibold text-kumo-default">
-      {formatDateTime(sale.createdAt)} · {methods[sale.paymentMethod] || sale.paymentMethod}
-    </Text>
-    {items.map(i => <View key={i.id} className="flex-row gap-2">
-      <Text className="font-sans flex-1 text-kumo-default">{i.productName} · {i.qty} × {fmt(i.price)}</Text>
-      <Text className="font-sans-medium text-kumo-default">{fmt(i.subtotal)}</Text>
-    </View>)}
-    {sale.discount > 0 && <Text className="font-sans text-kumo-default">Diskon {fmt(sale.discount)}</Text>}
-    <Text className="text-base font-sans-semibold text-kumo-brand">Total {fmt(sale.total)}</Text>
-    <Text className="font-sans text-kumo-subtle">Dibayar {fmt(sale.paid)} · Kembali {fmt(sale.change)}</Text>
+  const count = items.reduce((sum, item) => sum + item.qty, 0);
+  const Arrow = expanded ? ChevronUp : ChevronDown;
+  return <View className="mb-3 rounded-lg border border-kumo-line overflow-hidden">
+    <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={toggle}
+      className="min-h-12 p-4 flex-row items-center gap-2 active:bg-kumo-fill">
+      <View className="flex-1 gap-1">
+        <View className="flex-row flex-wrap justify-between gap-2">
+          <Text className="font-sans-semibold text-base text-kumo-default">
+            {showDate ? formatDateTime(sale.createdAt) : formatTime(sale.createdAt)}
+          </Text>
+          <Text className="font-sans-semibold text-lg text-kumo-default">{fmt(sale.total)}</Text>
+        </View>
+        <Text className="font-sans text-kumo-subtle">
+          {methods[sale.paymentMethod] || sale.paymentMethod}{count ? " · " + count + " item" : ""}
+        </Text>
+      </View>
+      <Arrow size={20} color={Colors.gray[600]} />
+    </Pressable>
+    {expanded && <View className="mx-4 py-4 gap-3 border-t border-kumo-line">
+      {items.map(item => <View key={item.id}>
+        <Text className="font-sans-medium text-base text-kumo-default">{item.productName}</Text>
+        <Row label={item.qty + " × " + fmt(item.price)} value={fmt(item.subtotal)} />
+      </View>)}
+      <View className="border-t border-kumo-line pt-3 gap-2">
+        {sale.discount > 0 && <Row label="Diskon" value={"−" + fmt(sale.discount)} />}
+        <Row label="Total" value={fmt(sale.total)} strong />
+        <Row label="Dibayar" value={fmt(sale.paid)} />
+        <Row label="Kembalian" value={fmt(sale.change)} />
+      </View>
+    </View>}
   </View>;
 }
 
 export function ShiftSales({ shift }: { shift: Shift }) {
   const { height } = useWindowDimensions();
   const [sales, setSales] = useState<Transaction[]>([]);
+  const [expanded, setExpanded] = useState("");
   const [closer, setCloser] = useState("");
   useEffect(() => {
-    if (shift.closedBy) database.get<User>("users").find(shift.closedBy)
+    if (shift.closeSource === "owner" && shift.closedBy) database.get<User>("users").find(shift.closedBy)
       .then(u => setCloser(u.name)).catch(() => setCloser(""));
     const sub = database.get<Transaction>("transactions").query(
       Q.where("shift_id", shift.id), live(), Q.sortBy("created_at", Q.desc)
     ).observe().subscribe(setSales);
     return () => sub.unsubscribe();
-  }, [shift.id, shift.closedBy]);
+  }, [shift.id, shift.closedBy, shift.closeSource]);
   return <View style={{ height, flexShrink: 1 }}>
-    <FlashList data={sales} keyExtractor={s => s.id} renderItem={({ item }) => <Sale sale={item} />}
-    ListHeaderComponent={<View className="gap-2 py-3 items-start">
-      <ShiftStatus shift={shift} />
-      <Text className="font-sans text-kumo-default">{formatDateTime(shift.clockInAt)} – {shift.clockOutAt?.toLocaleString("id-ID") || "sekarang"} · {duration(shift)}</Text>
-      {!!closer && <Text className="font-sans text-kumo-default">Ditutup oleh {closer}</Text>}
-      {!!shift.closeReason && <Text className="font-sans text-kumo-default">Alasan · {shift.closeReason}</Text>}
-      <Text className="text-lg font-sans-semibold text-kumo-default">{sales.length} transaksi · {fmt(sales.reduce((n,t) => n+t.total,0))}</Text>
-    </View>} />
+    <FlashList data={sales} extraData={expanded} keyExtractor={s => s.id}
+      renderItem={({ item }) => <Sale sale={item} expanded={item.id === expanded}
+        showDate={item.createdAt.toDateString() !== shift.clockInAt.toDateString()}
+        toggle={() => setExpanded(current => current === item.id ? "" : item.id)} />}
+      ListEmptyComponent={<Text className="font-sans text-kumo-subtle py-4">Belum ada transaksi.</Text>}
+      ListHeaderComponent={<View className="py-4 gap-4">
+        <View className="border border-kumo-line rounded-lg p-4 gap-3">
+          <View className="flex-row flex-wrap justify-between items-center gap-2">
+            <Text className="font-sans-semibold text-base text-kumo-default">{day(shift.clockInAt)}</Text>
+            <ShiftStatus shift={shift} />
+          </View>
+          <View>
+            <Text className="font-sans text-kumo-subtle">Total penjualan</Text>
+            <Text className="font-sans-semibold text-2xl text-kumo-brand">
+              {fmt(sales.reduce((sum, sale) => sum + sale.total, 0))}
+            </Text>
+          </View>
+          <Row label={sales.length + " transaksi"} value={duration(shift)} />
+          <View className="border-t border-kumo-line pt-3 gap-2">
+            <Row label="Mulai" value={formatTime(shift.clockInAt)} />
+            <Row label="Selesai" value={!shift.clockOutAt ? "Belum selesai" :
+              shift.clockOutAt.toDateString() === shift.clockInAt.toDateString()
+                ? formatTime(shift.clockOutAt) : formatDateTime(shift.clockOutAt)} />
+            {!!closer && <Row label="Ditutup oleh" value={closer} />}
+            {shift.closeSource === "owner" && !!shift.closeReason && <Row label="Alasan" value={shift.closeReason} />}
+          </View>
+        </View>
+        <Text className="font-sans-semibold text-lg text-kumo-default">Transaksi ({sales.length})</Text>
+      </View>} />
   </View>;
 }
 
@@ -122,11 +178,17 @@ export default function ShiftHistory({ userId }: { userId: string }) {
       renderItem={({item:s}) => <Pressable accessibilityRole="button" onPress={() => select(s.id)}
         className="border border-kumo-line rounded-lg p-4 mb-3 gap-2 active:bg-kumo-fill">
         <View className="flex-row flex-wrap items-center justify-between gap-2">
-          <Text className="text-base font-sans-semibold text-kumo-default">{s.clockInAt.toLocaleDateString("id-ID")}</Text>
+          <Text className="text-base font-sans-semibold text-kumo-default">{day(s.clockInAt)}</Text>
           <ShiftStatus shift={s} />
         </View>
         <Text className="font-sans text-kumo-default">{formatTime(s.clockInAt)} – {s.clockOutAt ? formatTime(s.clockOutAt) : "sekarang"} · {duration(s)}</Text>
-        <Text className="text-lg font-sans-semibold text-kumo-brand">{counts.get(s.id) || 0} transaksi · {fmt(s.salesTotal)}</Text>
+        <View className="flex-row items-center justify-between">
+          <View className="flex-1">
+            <Text className="text-xl font-sans-semibold text-kumo-brand">{fmt(s.salesTotal)}</Text>
+            <Text className="font-sans text-kumo-subtle">{counts.get(s.id) || 0} transaksi</Text>
+          </View>
+          <ChevronRight size={20} color={Colors.gray[600]} />
+        </View>
         {enabled && rate > 0 && !!s.clockOutAt && <Text className="font-sans text-kumo-subtle">Upah {fmt(Math.round(rate * (s.clockOutAt.getTime()-s.clockInAt.getTime())/3600000))}</Text>}
       </Pressable>} />
   </View>;
